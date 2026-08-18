@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import authRoutes from "./routes/auth.routes";
+import petRoutes from "./routes/pet.routes";
 import { authenticate } from "./middleware/auth";
 
 const app = express();
@@ -13,6 +14,7 @@ app.get("/", (req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/pets", petRoutes);
 
 // Middleware'i test etmek için basit, korumalı bir endpoint
 app.get("/api/me", authenticate, (req, res) => {
