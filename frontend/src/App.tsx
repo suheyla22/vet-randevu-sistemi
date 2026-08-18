@@ -1,0 +1,67 @@
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { Layout } from "./components/Layout";
+import { LoginPage } from "./pages/LoginPage";
+import { RegisterPage } from "./pages/RegisterPage";
+import { MyPetsPage } from "./pages/owner/MyPetsPage";
+import { SelectVetPage } from "./pages/owner/SelectVetPage";
+import { BookAppointmentPage } from "./pages/owner/BookAppointmentPage";
+import { MyAppointmentsPage } from "./pages/owner/MyAppointmentsPage";
+
+function HomeRedirect() {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role === "pet_owner") return <Navigate to="/pets" replace />;
+  return <Navigate to="/vet/calendar" replace />;
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+
+          <Route element={<Layout />}>
+            <Route path="/" element={<HomeRedirect />} />
+
+            <Route
+              path="/pets"
+              element={
+                <ProtectedRoute allowedRole="pet_owner">
+                  <MyPetsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/vets"
+              element={
+                <ProtectedRoute allowedRole="pet_owner">
+                  <SelectVetPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/vets/:vetId/book"
+              element={
+                <ProtectedRoute allowedRole="pet_owner">
+                  <BookAppointmentPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/appointments"
+              element={
+                <ProtectedRoute allowedRole="pet_owner">
+                  <MyAppointmentsPage />
+                </ProtectedRoute>
+              }
+            />
+          </Route>
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  );
+}
