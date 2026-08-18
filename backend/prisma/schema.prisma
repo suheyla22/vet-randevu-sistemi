@@ -1,0 +1,119 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  pet_owner
+  vet_admin
+}
+
+enum AppointmentStatus {
+  pending
+  confirmed
+  completed
+  cancelled
+  no_show
+}
+
+model User {
+  id           String   @id @default(uuid())
+  fullName     String
+  email        String   @unique
+  passwordHash String
+  phone        String?
+  role         Role
+  createdAt    DateTime @default(now())
+
+  vetProfile        VetProfile?
+  pets              Pet[]
+  availabilitySlots AvailabilitySlot[]
+
+  ownedAppointments Appointment[] @relation("OwnerAppointments")
+  vetAppointments   Appointment[] @relation("VetAppointments")
+
+  medicalRecordsAsVet MedicalRecord[]
+}
+
+model VetProfile {
+  id         String  @id @default(uuid())
+  userId     String  @unique
+  user       User    @relation(fields: [userId], references: [id])
+  specialty  String?
+  clinicName String?
+  bio        String?
+}
+
+model Pet {
+  id        String    @id @default(uuid())
+  ownerId   String
+  owner     User      @relation(fields: [ownerId], references: [id])
+  name      String
+  species   String
+  breed     String?
+  birthDate DateTime?
+  weight    Float?
+  notes     String?
+  createdAt DateTime  @default(now())
+
+  appointments   Appointment[]
+  medicalRecords MedicalRecord[]
+}
+
+// Veterinerin haftalık müsaitlik tanımı (weekday dolu) ya da tek seferlik istisna (date dolu, örn. tatil/izin)
+model AvailabilitySlot {
+  id          String   @id @default(uuid())
+  vetId       String
+  vet         User     @relation(fields: [vetId], references: [id])
+  weekday     Int? // 0 (Pazar) - 6 (Cumartesi), haftalık kural içindir
+  date        DateTime? // spesifik tarih, istisna günler içindir (tatil/izin)
+  startTime   String // "09:00" formatında
+  endTime     String // "17:00" formatında
+  isException Boolean  @default(false)
+}
+
+model Appointment {
+  id        String            @id @default(uuid())
+  petId     String
+  pet       Pet               @relation(fields: [petId], references: [id])
+  ownerId   String
+  owner     User              @relation("OwnerAppointments", fields: [ownerId], references: [id])
+  vetId     String
+  vet       User              @relation("VetAppointments", fields: [vetId], references: [id])
+  date      DateTime
+  startTime String
+  endTime   String
+  status    AppointmentStatus @default(pending)
+  reason    String?
+  createdAt DateTime          @default(now())
+
+  medicalRecord MedicalRecord?
+
+  // Aynı veterinere aynı tarih+saat için ikinci randevu açılmasını veritabanı seviyesinde engeller
+  @@unique([vetId, date, startTime])
+}
+
+// Tamamlanan randevulara ait muayene kaydı. Tıbbi kayıt bütünlüğü için sadece INSERT edilir, hiç güncellenmez/silinmez.
+model MedicalRecord {
+  id            String      @id @default(uuid())
+  appointmentId String      @unique
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+  petId         String
+  pet           Pet         @relation(fields: [petId], references: [id])
+  vetId         String
+  vet           User        @relation(fields: [vetId], references: [id])
+  diagnosis     String?
+  treatment     String?
+  prescription  String?
+  followUpDate  DateTime?
+  createdAt     DateTime    @default(now())
+}
