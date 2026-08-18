@@ -1,0 +1,164 @@
+# Veteriner Randevu ve Takip Sistemi
+
+Hayvan sahiplerinin veteriner randevusu alabildiği, veterinerlerin müsaitliklerini yönetip randevuları takip edebildiği, tam işlevsel bir randevu ve muayene kayıt sistemi.
+
+## Teknoloji Yığını
+
+- **Frontend**: React + TypeScript + Vite + Tailwind CSS + React Router
+- **Backend**: Node.js + Express + TypeScript
+- **Veritabanı**: PostgreSQL
+- **ORM**: Prisma (driver adapter mimarisiyle, `@prisma/adapter-pg`)
+- **Authentication**: JWT (access + refresh token), bcrypt ile şifre hashleme
+- **Doğrulama**: zod
+- **Test**: Jest + Supertest
+
+## Gereksinimler
+
+- Node.js 20+
+- PostgreSQL 17+ (yerel kurulum ya da erişilebilir bir sunucu)
+
+## Kurulum
+
+### 1. Veritabanı
+
+PostgreSQL kuruluysa, projeye özel bir veritabanı oluştur:
+
+```bash
+psql -U postgres -c "CREATE DATABASE vet_randevu_db;"
+```
+
+### 2. Backend
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+# .env dosyasını aç, DATABASE_URL'deki şifreyi kendi PostgreSQL şifrenle değiştir
+npx prisma migrate dev
+npx prisma db seed
+npm run dev
+```
+
+Backend `http://localhost:3000` adresinde çalışır.
+
+### 3. Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Frontend `http://localhost:5173` adresinde çalışır (backend'e `/api` proxy'si `vite.config.ts` içinde tanımlı, ekstra ayar gerekmez).
+
+## Ortam Değişkenleri (`backend/.env`)
+
+| Değişken | Açıklama |
+|---|---|
+| `DATABASE_URL` | PostgreSQL bağlantı adresi (`postgresql://user:pass@host:port/db`) |
+| `PORT` | Backend'in dinleyeceği port (varsayılan 3000) |
+| `JWT_ACCESS_SECRET` | Access token imzalama anahtarı |
+| `JWT_REFRESH_SECRET` | Refresh token imzalama anahtarı |
+
+Gerçek `.env` dosyası git'e eklenmez, sadece placeholder değerler içeren `.env.example` eklenir.
+
+## Demo Hesapları
+
+`npx prisma db seed` çalıştırıldıktan sonra:
+
+| Rol | Email | Şifre |
+|---|---|---|
+| Veteriner | `elif@vetklinik.com` | `sifre123` |
+| Hayvan Sahibi | `mehmet@example.com` | `sifre123` |
+
+Seed ayrıca veterinere Pazartesi-Cuma 09:00-17:00 haftalık müsaitlik ve hayvan sahibine 2 hayvan (Boncuk, Duman) ekler.
+
+## API Endpoint Listesi
+
+Tüm `/api/*` endpoint'leri (auth hariç) `Authorization: Bearer <accessToken>` başlığı gerektirir.
+
+### Auth
+| Metod | Yol | Açıklama |
+|---|---|---|
+| POST | `/api/auth/register` | Kayıt (pet_owner / vet_admin) |
+| POST | `/api/auth/login` | Giriş |
+| POST | `/api/auth/refresh` | Access token yenileme |
+
+### Hayvanlar (Pets) — `pet_owner`
+| Metod | Yol | Açıklama |
+|---|---|---|
+| POST | `/api/pets` | Hayvan ekle |
+| GET | `/api/pets` | Kendi hayvanlarını listele |
+| GET | `/api/pets/:id` | Tek hayvan detayı |
+| PUT | `/api/pets/:id` | Hayvan bilgisi güncelle |
+| GET | `/api/pets/:id/medical-history` | Hayvanın muayene geçmişi (owner: kendi hayvanı, vet: kendi kliniğindeki kayıtlar) |
+| GET | `/api/pets/search?q=` | İsimle hayvan arama (`vet_admin`) |
+
+### Veterinerler
+| Metod | Yol | Açıklama |
+|---|---|---|
+| GET | `/api/vets` | Kayıtlı veterinerleri listele |
+| GET | `/api/vets/:vetId/availability` | Bir veterinerin müsaitlik bloklarını görüntüle |
+| GET | `/api/vets/me/profile` | Kendi klinik profilini getir (`vet_admin`) |
+| PUT | `/api/vets/me/profile` | Klinik/uzmanlık bilgisini güncelle (`vet_admin`) |
+
+### Müsaitlik (Availability) — `vet_admin`
+| Metod | Yol | Açıklama |
+|---|---|---|
+| POST | `/api/availability` | Müsaitlik bloğu ekle (haftalık ya da istisna gün) |
+| GET | `/api/availability` | Kendi müsaitlik bloklarını listele |
+| DELETE | `/api/availability/:id` | Müsaitlik bloğu sil |
+
+### Randevular (Appointments)
+| Metod | Yol | Rol | Açıklama |
+|---|---|---|---|
+| POST | `/api/appointments` | `pet_owner` | Randevu oluştur (çakışma kontrolü ile) |
+| GET | `/api/appointments` | her ikisi | Kendi randevularını listele |
+| GET | `/api/appointments/:id` | her ikisi | Randevu detayı |
+| PUT | `/api/appointments/:id/cancel` | `pet_owner` | Randevu iptali (en az 2 saat kala) |
+| PUT | `/api/appointments/:id/status` | `vet_admin` | Durum güncelleme (confirmed/completed/no_show/cancelled) |
+| POST | `/api/appointments/:id/medical-record` | `vet_admin` | Tamamlanmış randevuya muayene kaydı ekle (sadece bir kez, değiştirilemez) |
+
+## İş Kuralları
+
+- **Randevu çakışması**: PostgreSQL advisory lock (`pg_advisory_xact_lock`) ile transaction içinde kontrol edilir — eşzamanlı gelen isteklerde bile aynı zaman dilimine iki randevu açılamaz. `backend/tests/appointment.conflict.test.ts` içinde 10 eşzamanlı istekle test edilmiştir.
+- **Müsaitlik dışı randevu**: Veterinerin tanımladığı haftalık/istisna müsaitlik bloklarının dışında randevu oluşturulamaz.
+- **Tıbbi kayıt bütünlüğü**: `MedicalRecord` için hiçbir update/delete endpoint'i yoktur — sadece `create`.
+- **Yetkilendirme**: Her endpoint sahiplik (ownership) kontrolü yapar; bir kullanıcı başkasının hayvanına/randevusuna erişemez.
+- **İptal kuralı**: Hayvan sahibi randevusunu ancak randevu saatine en az 2 saat kalana kadar iptal edebilir.
+
+## Testler
+
+```bash
+cd backend
+npm test
+```
+
+`tests/appointment.conflict.test.ts`, müsaitlik içi/dışı randevu oluşturma, çakışan randevunun reddedilmesi (409) ve 10 eşzamanlı isteğin yalnızca birinin başarılı olduğunu (race condition testi) doğrular. Testler kendi oluşturdukları veriyi sonunda temizler.
+
+## Proje Yapısı
+
+```
+vet-randevu-sistemi/
+├── backend/
+│   ├── prisma/
+│   │   ├── schema.prisma       # Veri modeli (User, Pet, Appointment, ...)
+│   │   ├── migrations/
+│   │   └── seed.ts
+│   ├── src/
+│   │   ├── app.ts              # Express app (test edilebilir)
+│   │   ├── index.ts            # Sunucuyu başlatır
+│   │   ├── lib/                # prisma client, jwt, zaman yardımcıları
+│   │   ├── middleware/         # authenticate, requireRole
+│   │   ├── routes/             # auth, pet, vet, availability, appointment
+│   │   └── validators/         # zod şemaları
+│   └── tests/
+└── frontend/
+    └── src/
+        ├── api/client.ts       # axios + token interceptor
+        ├── context/AuthContext.tsx
+        ├── components/         # Layout, ProtectedRoute
+        └── pages/
+            ├── owner/          # Hayvanlarım, Veteriner Seç, Randevu Al, Randevularım
+            └── vet/            # Takvim, Müsaitlik, Randevu Detayı, Hayvan Geçmişi
+```
