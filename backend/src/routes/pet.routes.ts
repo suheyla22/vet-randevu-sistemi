@@ -62,4 +62,43 @@ router.put("/:id", requireRole("pet_owner"), async (req, res) => {
   return res.json({ pet: updated });
 });
 
+// Bir hayvanın geçmiş muayene kayıtları.
+// pet_owner: sadece kendi hayvanı. vet_admin: herhangi bir hayvan, ama sadece kendi kliniğindeki kayıtlar.
+router.get("/:id/medical-history", async (req, res) => {
+  const id = String(req.params.id);
+  const pet = await prisma.pet.findUnique({ where: { id } });
+  if (!pet) {
+    return res.status(404).json({ error: "Hayvan bulunamadı" });
+  }
+
+  if (req.user!.role === "pet_owner") {
+    if (pet.ownerId !== req.user!.userId) {
+      return res.status(403).json({ error: "Bu hayvana erişim yetkiniz yok" });
+    }
+    const records = await prisma.medicalRecord.findMany({
+      where: { petId: id },
+      include: { vet: { select: { fullName: true } } },
+      orderBy: { createdAt: "desc" },
+    });
+    return res.json({ records });
+  }
+
+  // vet_admin: sadece kendi kliniğindeki randevulardan doğan kayıtları görebilir
+  const viewer = await prisma.user.findUnique({
+    where: { id: req.user!.userId },
+    include: { vetProfile: true },
+  });
+  const clinicName = viewer?.vetProfile?.clinicName ?? null;
+
+  const records = await prisma.medicalRecord.findMany({
+    where: {
+      petId: id,
+      vet: clinicName ? { vetProfile: { clinicName } } : undefined,
+    },
+    include: { vet: { select: { fullName: true } } },
+    orderBy: { createdAt: "desc" },
+  });
+  return res.json({ records });
+});
+
 export default router;

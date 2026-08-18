@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "../lib/prisma";
 import { authenticate, requireRole } from "../middleware/auth";
 import { createAppointmentSchema, updateStatusSchema } from "../validators/appointment.schema";
+import { createMedicalRecordSchema } from "../validators/medicalRecord.schema";
 import { addMinutes } from "../lib/time";
 
 const router = Router();
@@ -173,6 +174,43 @@ router.put("/:id/status", requireRole("vet_admin"), async (req, res) => {
     data: { status: parsed.data.status },
   });
   return res.json({ appointment: updated });
+});
+
+// Tamamlanmış bir randevuya muayene kaydı ekler. Kayıt sonradan hiç düzenlenemez/silinemez.
+router.post("/:id/medical-record", requireRole("vet_admin"), async (req, res) => {
+  const id = String(req.params.id);
+  const parsed = createMedicalRecordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0].message });
+  }
+
+  const appointment = await prisma.appointment.findUnique({ where: { id } });
+  if (!appointment) {
+    return res.status(404).json({ error: "Randevu bulunamadı" });
+  }
+  if (appointment.vetId !== req.user!.userId) {
+    return res.status(403).json({ error: "Bu randevuya erişim yetkiniz yok" });
+  }
+  if (appointment.status !== "completed") {
+    return res
+      .status(400)
+      .json({ error: "Muayene kaydı sadece tamamlanmış randevulara eklenebilir" });
+  }
+
+  const existing = await prisma.medicalRecord.findUnique({ where: { appointmentId: id } });
+  if (existing) {
+    return res.status(409).json({ error: "Bu randevu için zaten muayene kaydı girilmiş" });
+  }
+
+  const record = await prisma.medicalRecord.create({
+    data: {
+      appointmentId: id,
+      petId: appointment.petId,
+      vetId: appointment.vetId,
+      ...parsed.data,
+    },
+  });
+  return res.status(201).json({ record });
 });
 
 export default router;

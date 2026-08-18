@@ -1,10 +1,26 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
-import { authenticate } from "../middleware/auth";
+import { authenticate, requireRole } from "../middleware/auth";
+import { updateVetProfileSchema } from "../validators/vetProfile.schema";
 
 const router = Router();
 
 router.use(authenticate);
+
+// Veterinerin kendi klinik/uzmanlık bilgisini oluşturması ya da güncellemesi
+router.put("/me/profile", requireRole("vet_admin"), async (req, res) => {
+  const parsed = updateVetProfileSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0].message });
+  }
+
+  const profile = await prisma.vetProfile.upsert({
+    where: { userId: req.user!.userId },
+    update: parsed.data,
+    create: { userId: req.user!.userId, ...parsed.data },
+  });
+  return res.json({ profile });
+});
 
 // Hayvan sahibinin "veteriner seç" ekranı için kayıtlı tüm veterinerler
 router.get("/", async (req, res) => {
