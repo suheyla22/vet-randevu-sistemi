@@ -109,7 +109,15 @@ router.get("/", async (req, res) => {
 
 router.get("/:id", async (req, res) => {
   const id = String(req.params.id);
-  const appointment = await prisma.appointment.findUnique({ where: { id } });
+  const appointment = await prisma.appointment.findUnique({
+    where: { id },
+    include: {
+      pet: true,
+      vet: { select: { fullName: true } },
+      owner: { select: { fullName: true } },
+      medicalRecord: true,
+    },
+  });
   if (!appointment) {
     return res.status(404).json({ error: "Randevu bulunamadı" });
   }

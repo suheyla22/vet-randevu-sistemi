@@ -28,6 +28,21 @@ router.get("/", requireRole("pet_owner"), async (req, res) => {
   return res.json({ pets });
 });
 
+// Veterinerin hayvan geçmişi aramak için tüm hayvanlarda isme göre arama yapması
+// NOT: "/:id" route'undan ÖNCE tanımlanmalı, yoksa Express "search" değerini id sanır
+router.get("/search", requireRole("vet_admin"), async (req, res) => {
+  const q = String(req.query.q ?? "");
+  if (q.length < 2) {
+    return res.json({ pets: [] });
+  }
+  const pets = await prisma.pet.findMany({
+    where: { name: { contains: q, mode: "insensitive" } },
+    include: { owner: { select: { fullName: true } } },
+    take: 20,
+  });
+  return res.json({ pets });
+});
+
 router.get("/:id", requireRole("pet_owner"), async (req, res) => {
   const id = String(req.params.id);
   const pet = await prisma.pet.findUnique({ where: { id } });

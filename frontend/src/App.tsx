@@ -8,6 +8,10 @@ import { MyPetsPage } from "./pages/owner/MyPetsPage";
 import { SelectVetPage } from "./pages/owner/SelectVetPage";
 import { BookAppointmentPage } from "./pages/owner/BookAppointmentPage";
 import { MyAppointmentsPage } from "./pages/owner/MyAppointmentsPage";
+import { CalendarPage } from "./pages/vet/CalendarPage";
+import { AvailabilitySettingsPage } from "./pages/vet/AvailabilitySettingsPage";
+import { AppointmentDetailPage } from "./pages/vet/AppointmentDetailPage";
+import { PetHistorySearchPage } from "./pages/vet/PetHistorySearchPage";
 
 function HomeRedirect() {
   const { user } = useAuth();
@@ -56,6 +60,39 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRole="pet_owner">
                   <MyAppointmentsPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/vet/calendar"
+              element={
+                <ProtectedRoute allowedRole="vet_admin">
+                  <CalendarPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/vet/availability"
+              element={
+                <ProtectedRoute allowedRole="vet_admin">
+                  <AvailabilitySettingsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/vet/appointments/:id"
+              element={
+                <ProtectedRoute allowedRole="vet_admin">
+                  <AppointmentDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/vet/pet-history"
+              element={
+                <ProtectedRoute allowedRole="vet_admin">
+                  <PetHistorySearchPage />
                 </ProtectedRoute>
               }
             />

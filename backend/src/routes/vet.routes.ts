@@ -7,6 +7,12 @@ const router = Router();
 
 router.use(authenticate);
 
+// Veterinerin kendi klinik/uzmanlık bilgisini görüntülemesi
+router.get("/me/profile", requireRole("vet_admin"), async (req, res) => {
+  const profile = await prisma.vetProfile.findUnique({ where: { userId: req.user!.userId } });
+  return res.json({ profile });
+});
+
 // Veterinerin kendi klinik/uzmanlık bilgisini oluşturması ya da güncellemesi
 router.put("/me/profile", requireRole("vet_admin"), async (req, res) => {
   const parsed = updateVetProfileSchema.safeParse(req.body);
