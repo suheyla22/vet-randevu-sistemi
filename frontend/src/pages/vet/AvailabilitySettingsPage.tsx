@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { Building2, CheckCircle2, AlertCircle, Trash2, CalendarOff, Clock3, MapPin } from "lucide-react";
+import { Building2, CheckCircle2, AlertCircle, Trash2, CalendarOff, Clock3, MapPin, Search } from "lucide-react";
 import { api } from "../../api/client";
 
 const markerIcon = new L.Icon({
@@ -17,12 +17,27 @@ const markerIcon = new L.Icon({
 
 const DEFAULT_CENTER: [number, number] = [41.0082, 28.9784]; // İstanbul, konum seçilene kadar varsayılan
 
+interface GeoResult {
+  display_name: string;
+  lat: string;
+  lon: string;
+}
+
 function LocationPicker({ onPick }: { onPick: (lat: number, lng: number) => void }) {
   useMapEvents({
     click(e) {
       onPick(e.latlng.lat, e.latlng.lng);
     },
   });
+  return null;
+}
+
+// Arama sonucu seçildiğinde haritayı o konuma uçurur (tıklamada bunu tetiklemiyoruz, zaten oradayız)
+function FlyToLocation({ target }: { target: [number, number] | null }) {
+  const map = useMap();
+  useEffect(() => {
+    if (target) map.flyTo(target, 15);
+  }, [target, map]);
   return null;
 }
 
@@ -52,6 +67,11 @@ export function AvailabilitySettingsPage() {
   });
   const [profileSaved, setProfileSaved] = useState(false);
 
+  const [locationQuery, setLocationQuery] = useState("");
+  const [locationResults, setLocationResults] = useState<GeoResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [flyTarget, setFlyTarget] = useState<[number, number] | null>(null);
+
   const [mode, setMode] = useState<"weekly" | "exception">("weekly");
   const [weekday, setWeekday] = useState("1");
   const [date, setDate] = useState("");
@@ -76,6 +96,7 @@ export function AvailabilitySettingsPage() {
         latitude: data.profile.latitude ?? null,
         longitude: data.profile.longitude ?? null,
       });
+      if (data.profile.address) setLocationQuery(data.profile.address);
     }
   }
 
@@ -83,6 +104,33 @@ export function AvailabilitySettingsPage() {
     loadSlots();
     loadProfile();
   }, []);
+
+  async function handleLocationSearch(e: FormEvent) {
+    e.preventDefault();
+    if (locationQuery.trim().length < 2) return;
+    setSearching(true);
+    try {
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=tr&q=${encodeURIComponent(
+          locationQuery
+        )}`
+      );
+      const results: GeoResult[] = await res.json();
+      setLocationResults(results);
+    } finally {
+      setSearching(false);
+    }
+  }
+
+  function handleSelectLocation(result: GeoResult) {
+    const lat = Number(result.lat);
+    const lng = Number(result.lon);
+    // Arama sonucu seçmek, konumu değiştirme niyetidir; adres metnini de yeni yerle eşleştir
+    setProfile({ ...profile, latitude: lat, longitude: lng, address: result.display_name });
+    setFlyTarget([lat, lng]);
+    setLocationResults([]);
+    setLocationQuery(result.display_name);
+  }
 
   async function handleProfileSubmit(e: FormEvent) {
     e.preventDefault();
@@ -168,9 +216,55 @@ export function AvailabilitySettingsPage() {
 
         <label className="flex items-center gap-1.5 text-sm font-medium text-gray-600 mb-1.5">
           <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-          Konum (haritaya tıklayarak seç)
+          Konum
         </label>
-        <div className="rounded-lg overflow-hidden border border-gray-200 mb-4" style={{ height: 220 }}>
+
+        <div className="relative mb-2">
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                value={locationQuery}
+                onChange={(e) => setLocationQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleLocationSearch(e as unknown as FormEvent);
+                  }
+                }}
+                placeholder="Yer adı ara... örn. Bozyazı, Mersin"
+                className="w-full border border-gray-200 rounded-lg pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleLocationSearch}
+              disabled={searching}
+              className="bg-gray-100 hover:bg-gray-200 disabled:opacity-50 text-gray-700 text-sm font-medium px-4 rounded-lg transition"
+            >
+              {searching ? "..." : "Ara"}
+            </button>
+          </div>
+          {locationResults.length > 0 && (
+            <div className="absolute z-[1000] bg-white border border-gray-100 rounded-xl shadow-lg mt-1.5 w-full overflow-hidden">
+              {locationResults.map((r, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => handleSelectLocation(r)}
+                  className="block w-full text-left px-4 py-2.5 hover:bg-emerald-50 text-sm text-gray-700"
+                >
+                  {r.display_name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <p className="text-xs text-gray-400 mb-3">
+          Yer adı arayıp listeden seç, sonra haritada tam noktayı tıklayarak inceltebilirsin.
+        </p>
+
+        <div className="rounded-lg overflow-hidden border border-gray-200 mb-4" style={{ height: 260 }}>
           <MapContainer
             center={
               profile.latitude != null && profile.longitude != null
@@ -185,6 +279,7 @@ export function AvailabilitySettingsPage() {
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
             <LocationPicker onPick={(lat, lng) => setProfile({ ...profile, latitude: lat, longitude: lng })} />
+            <FlyToLocation target={flyTarget} />
             {profile.latitude != null && profile.longitude != null && (
               <Marker position={[profile.latitude, profile.longitude]} icon={markerIcon} />
             )}
