@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { PawPrint, User, Mail, Lock, AlertCircle, Stethoscope, Home } from "lucide-react";
+import { PawPrint, User, Mail, Lock, AlertCircle, Stethoscope, Home, BadgeCheck, Hourglass } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export function RegisterPage() {
@@ -10,21 +10,53 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"pet_owner" | "vet_admin">("pet_owner");
+  const [licenseNumber, setLicenseNumber] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [pendingMessage, setPendingMessage] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
-      await register({ fullName, email, password, role });
-      navigate("/");
+      const result = await register({
+        fullName,
+        email,
+        password,
+        role,
+        licenseNumber: role === "vet_admin" ? licenseNumber : undefined,
+      });
+      if (result.pendingApproval) {
+        setPendingMessage(result.message ?? "Kaydınız alındı, onay bekleniyor.");
+      } else {
+        navigate("/");
+      }
     } catch (err: any) {
       setError(err.response?.data?.error ?? "Kayıt başarısız");
     } finally {
       setLoading(false);
     }
+  }
+
+  if (pendingMessage) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-4">
+        <div className="w-full max-w-sm bg-white p-8 rounded-2xl shadow-sm border border-emerald-100 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-amber-100 flex items-center justify-center mx-auto mb-4">
+            <Hourglass className="w-7 h-7 text-amber-600" />
+          </div>
+          <h1 className="text-lg font-semibold text-gray-800 mb-2">Onay Bekleniyor</h1>
+          <p className="text-sm text-gray-500 mb-6">{pendingMessage}</p>
+          <Link
+            to="/login"
+            className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition"
+          >
+            Giriş sayfasına dön
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -83,7 +115,7 @@ export function RegisterPage() {
           </div>
 
           <label className="block text-sm font-medium text-gray-600 mb-2">Hesap Türü</label>
-          <div className="grid grid-cols-2 gap-3 mb-6">
+          <div className="grid grid-cols-2 gap-3 mb-4">
             <button
               type="button"
               onClick={() => setRole("pet_owner")}
@@ -110,10 +142,28 @@ export function RegisterPage() {
             </button>
           </div>
 
+          {role === "vet_admin" && (
+            <>
+              <label className="block text-sm font-medium text-gray-600 mb-1.5">Lisans Numarası</label>
+              <div className="relative mb-2">
+                <BadgeCheck className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  required
+                  value={licenseNumber}
+                  onChange={(e) => setLicenseNumber(e.target.value)}
+                  className="w-full border border-gray-200 rounded-lg pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
+                />
+              </div>
+              <p className="text-xs text-gray-400 mb-4">
+                Veteriner hesapları klinik yöneticisi onayladıktan sonra aktif olur.
+              </p>
+            </>
+          )}
+
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-medium py-2.5 rounded-lg transition shadow-sm shadow-emerald-200"
+            className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-medium py-2.5 rounded-lg transition shadow-sm shadow-emerald-200 mt-2"
           >
             {loading ? "Kaydediliyor..." : "Kayıt Ol"}
           </button>

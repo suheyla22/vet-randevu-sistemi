@@ -6,6 +6,7 @@ interface User {
   fullName: string;
   email: string;
   role: "pet_owner" | "vet_admin";
+  isAdmin: boolean;
 }
 
 interface AuthContextValue {
@@ -16,7 +17,8 @@ interface AuthContextValue {
     email: string;
     password: string;
     role: "pet_owner" | "vet_admin";
-  }) => Promise<void>;
+    licenseNumber?: string;
+  }) => Promise<{ pendingApproval: boolean; message?: string }>;
   logout: () => void;
 }
 
@@ -45,9 +47,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email: string;
     password: string;
     role: "pet_owner" | "vet_admin";
+    licenseNumber?: string;
   }) {
     const { data } = await api.post("/auth/register", payload);
+    if (data.pendingApproval) {
+      return { pendingApproval: true, message: data.message as string };
+    }
     saveSession(data.user, data.accessToken, data.refreshToken);
+    return { pendingApproval: false };
   }
 
   function logout() {

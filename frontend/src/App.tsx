@@ -6,16 +6,20 @@ import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { MyPetsPage } from "./pages/owner/MyPetsPage";
 import { SelectVetPage } from "./pages/owner/SelectVetPage";
+import { VetMapPage } from "./pages/owner/VetMapPage";
+import { VetProfilePage } from "./pages/owner/VetProfilePage";
 import { BookAppointmentPage } from "./pages/owner/BookAppointmentPage";
 import { MyAppointmentsPage } from "./pages/owner/MyAppointmentsPage";
 import { CalendarPage } from "./pages/vet/CalendarPage";
 import { AvailabilitySettingsPage } from "./pages/vet/AvailabilitySettingsPage";
 import { AppointmentDetailPage } from "./pages/vet/AppointmentDetailPage";
 import { PetHistorySearchPage } from "./pages/vet/PetHistorySearchPage";
+import { PendingVetsPage } from "./pages/admin/PendingVetsPage";
 
 function HomeRedirect() {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
+  if (user.isAdmin) return <Navigate to="/admin/pending-vets" replace />;
   if (user.role === "pet_owner") return <Navigate to="/pets" replace />;
   return <Navigate to="/vet/calendar" replace />;
 }
@@ -44,6 +48,22 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRole="pet_owner">
                   <SelectVetPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/vets/map"
+              element={
+                <ProtectedRoute allowedRole="pet_owner">
+                  <VetMapPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/vets/:vetId"
+              element={
+                <ProtectedRoute allowedRole="pet_owner">
+                  <VetProfilePage />
                 </ProtectedRoute>
               }
             />
@@ -93,6 +113,15 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRole="vet_admin">
                   <PetHistorySearchPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/admin/pending-vets"
+              element={
+                <ProtectedRoute adminOnly>
+                  <PendingVetsPage />
                 </ProtectedRoute>
               }
             />

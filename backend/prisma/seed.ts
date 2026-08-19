@@ -20,6 +20,7 @@ async function main() {
       passwordHash,
       role: "vet_admin",
       phone: "0555 111 22 33",
+      isApproved: true, // demo hesabı, elle onaylı geliyor
     },
   });
 
@@ -31,6 +32,20 @@ async function main() {
       specialty: "İç Hastalıkları",
       clinicName: "Şifa Veteriner Kliniği",
       bio: "10 yıllık deneyimli veteriner hekim.",
+      licenseNumber: "TR-VET-4821",
+    },
+  });
+
+  // Klinik yöneticisi: bekleyen veteriner başvurularını onaylayan hesap
+  await prisma.user.upsert({
+    where: { email: "admin@vetklinik.com" },
+    update: {},
+    create: {
+      fullName: "Klinik Yöneticisi",
+      email: "admin@vetklinik.com",
+      passwordHash,
+      role: "pet_owner",
+      isAdmin: true,
     },
   });
 
@@ -88,6 +103,7 @@ async function main() {
   console.log("Seed tamamlandı.\n");
   console.log("Veteriner girişi : elif@vetklinik.com / " + DEMO_PASSWORD);
   console.log("Hayvan sahibi girişi : mehmet@example.com / " + DEMO_PASSWORD);
+  console.log("Admin girişi : admin@vetklinik.com / " + DEMO_PASSWORD);
 }
 
 main()

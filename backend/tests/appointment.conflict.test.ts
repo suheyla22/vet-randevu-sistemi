@@ -18,14 +18,22 @@ const TEST_DATE_STR = TEST_DATE.toISOString().slice(0, 10);
 const TEST_WEEKDAY = TEST_DATE.getUTCDay();
 
 beforeAll(async () => {
-  const vetRes = await request(app).post("/api/auth/register").send({
+  // Veteriner kaydı admin onayı bekler duruma düşer (token dönmez), test bunu
+  // gerçek admin akışına girmeden doğrudan veritabanında onaylayarak atlıyor
+  await request(app).post("/api/auth/register").send({
     fullName: "Test Vet",
     email: vetEmail,
     password: "sifre123",
     role: "vet_admin",
+    licenseNumber: "TEST-LICENSE-1",
   });
-  vetToken = vetRes.body.accessToken;
-  vetId = vetRes.body.user.id;
+  await prisma.user.update({ where: { email: vetEmail }, data: { isApproved: true } });
+
+  const vetLoginRes = await request(app)
+    .post("/api/auth/login")
+    .send({ email: vetEmail, password: "sifre123" });
+  vetToken = vetLoginRes.body.accessToken;
+  vetId = vetLoginRes.body.user.id;
 
   await request(app)
     .post("/api/availability")
@@ -52,6 +60,7 @@ afterAll(async () => {
   await prisma.appointment.deleteMany({ where: { vetId } });
   await prisma.availabilitySlot.deleteMany({ where: { vetId } });
   await prisma.pet.deleteMany({ where: { id: petId } });
+  await prisma.vetProfile.deleteMany({ where: { userId: vetId } });
   await prisma.user.deleteMany({ where: { email: { in: [vetEmail, ownerEmail] } } });
   await prisma.$disconnect();
 });

@@ -32,6 +32,8 @@ model User {
   passwordHash String
   phone        String?
   role         Role
+  isApproved   Boolean  @default(true) // vet_admin kayıtları admin onayına kadar false
+  isAdmin      Boolean  @default(false) // klinik yöneticisi: bekleyen veterinerleri onaylayabilir
   createdAt    DateTime @default(now())
 
   vetProfile        VetProfile?
@@ -42,15 +44,39 @@ model User {
   vetAppointments   Appointment[] @relation("VetAppointments")
 
   medicalRecordsAsVet MedicalRecord[]
+
+  reviewsWritten  Review[] @relation("OwnerReviews")
+  reviewsReceived Review[] @relation("VetReviews")
 }
 
 model VetProfile {
-  id         String  @id @default(uuid())
-  userId     String  @unique
-  user       User    @relation(fields: [userId], references: [id])
-  specialty  String?
-  clinicName String?
-  bio        String?
+  id            String  @id @default(uuid())
+  userId        String  @unique
+  user          User    @relation(fields: [userId], references: [id])
+  specialty     String?
+  clinicName    String?
+  bio           String?
+  licenseNumber String? // admin onayı sırasında kontrol edilen veteriner lisans numarası
+  address       String? // haritada görüntülenecek açık adres
+  latitude      Float? // haritada tıklanarak seçilen konum
+  longitude     Float?
+}
+
+// Bir veterinere ait yorum/puan. Sadece o veterinerle tamamlanmış randevusu olan
+// hayvan sahipleri yorum yapabilir (uygulama katmanında kontrol edilir).
+model Review {
+  id        String   @id @default(uuid())
+  vetId     String
+  vet       User     @relation("VetReviews", fields: [vetId], references: [id])
+  ownerId   String
+  owner     User     @relation("OwnerReviews", fields: [ownerId], references: [id])
+  rating    Int // 1-5
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Bir hayvan sahibi aynı veterinere birden fazla yorum bırakamaz, sadece günceller
+  @@unique([vetId, ownerId])
 }
 
 model Pet {

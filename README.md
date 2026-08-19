@@ -5,6 +5,7 @@ Hayvan sahiplerinin veteriner randevusu alabildiği, veterinerlerin müsaitlikle
 ## Teknoloji Yığını
 
 - **Frontend**: React + TypeScript + Vite + Tailwind CSS + React Router
+- **Harita**: Leaflet + OpenStreetMap (ücretsiz, API anahtarı gerektirmez)
 - **Backend**: Node.js + Express + TypeScript
 - **Veritabanı**: PostgreSQL
 - **ORM**: Prisma (driver adapter mimarisiyle, `@prisma/adapter-pg`)
@@ -68,10 +69,11 @@ Gerçek `.env` dosyası git'e eklenmez, sadece placeholder değerler içeren `.e
 
 | Rol | Email | Şifre |
 |---|---|---|
-| Veteriner | `elif@vetklinik.com` | `sifre123` |
+| Veteriner (onaylı) | `elif@vetklinik.com` | `sifre123` |
 | Hayvan Sahibi | `mehmet@example.com` | `sifre123` |
+| Klinik Yöneticisi (admin) | `admin@vetklinik.com` | `sifre123` |
 
-Seed ayrıca veterinere Pazartesi-Cuma 09:00-17:00 haftalık müsaitlik ve hayvan sahibine 2 hayvan (Boncuk, Duman) ekler.
+Seed ayrıca veterinere Pazartesi-Cuma 09:00-17:00 haftalık müsaitlik ve hayvan sahibine 2 hayvan (Boncuk, Duman) ekler. Admin hesabı `isAdmin` bayrağıyla işaretlidir; rolü `pet_owner` olsa da giriş yapınca sadece "Onay Bekleyenler" ekranını görür.
 
 ## API Endpoint Listesi
 
@@ -80,9 +82,16 @@ Tüm `/api/*` endpoint'leri (auth hariç) `Authorization: Bearer <accessToken>` 
 ### Auth
 | Metod | Yol | Açıklama |
 |---|---|---|
-| POST | `/api/auth/register` | Kayıt (pet_owner / vet_admin) |
-| POST | `/api/auth/login` | Giriş |
+| POST | `/api/auth/register` | Kayıt. `pet_owner` anında giriş yapar; `vet_admin` lisans numarası ister ve admin onayı bekler (token dönmez) |
+| POST | `/api/auth/login` | Giriş. Onaylanmamış veteriner hesapları 403 alır |
 | POST | `/api/auth/refresh` | Access token yenileme |
+
+### Admin — `isAdmin: true`
+| Metod | Yol | Açıklama |
+|---|---|---|
+| GET | `/api/admin/vets/pending` | Onay bekleyen veteriner kayıtlarını listele |
+| PUT | `/api/admin/vets/:id/approve` | Veteriner kaydını onayla |
+| DELETE | `/api/admin/vets/:id` | Bekleyen kaydı reddet (hesabı siler) |
 
 ### Hayvanlar (Pets) — `pet_owner`
 | Metod | Yol | Açıklama |
@@ -97,10 +106,13 @@ Tüm `/api/*` endpoint'leri (auth hariç) `Authorization: Bearer <accessToken>` 
 ### Veterinerler
 | Metod | Yol | Açıklama |
 |---|---|---|
-| GET | `/api/vets` | Kayıtlı veterinerleri listele |
+| GET | `/api/vets` | Onaylı veterinerleri listele (konum bilgisiyle, harita için) |
+| GET | `/api/vets/:vetId` | Herkese açık profil: klinik, konum, ortalama puan |
 | GET | `/api/vets/:vetId/availability` | Bir veterinerin müsaitlik bloklarını görüntüle |
+| GET | `/api/vets/:vetId/reviews` | Veterinere ait yorumları listele |
+| POST | `/api/vets/:vetId/reviews` | Yorum ekle/güncelle (`pet_owner`, sadece tamamlanmış randevusu varsa) |
 | GET | `/api/vets/me/profile` | Kendi klinik profilini getir (`vet_admin`) |
-| PUT | `/api/vets/me/profile` | Klinik/uzmanlık bilgisini güncelle (`vet_admin`) |
+| PUT | `/api/vets/me/profile` | Klinik/uzmanlık/konum bilgisini güncelle (`vet_admin`) |
 
 ### Müsaitlik (Availability) — `vet_admin`
 | Metod | Yol | Açıklama |
@@ -126,6 +138,9 @@ Tüm `/api/*` endpoint'leri (auth hariç) `Authorization: Bearer <accessToken>` 
 - **Tıbbi kayıt bütünlüğü**: `MedicalRecord` için hiçbir update/delete endpoint'i yoktur — sadece `create`.
 - **Yetkilendirme**: Her endpoint sahiplik (ownership) kontrolü yapar; bir kullanıcı başkasının hayvanına/randevusuna erişemez.
 - **İptal kuralı**: Hayvan sahibi randevusunu ancak randevu saatine en az 2 saat kalana kadar iptal edebilir.
+- **Veteriner onayı**: Kayıt sırasında `vet_admin` rolü seçilirse hesap `isApproved: false` ile oluşur, giriş yapamaz. Sadece `isAdmin: true` olan bir hesap onaylayabilir/reddedebilir.
+- **Yorum yetkisi**: Bir hayvan sahibi, ancak o veterinerle `completed` durumunda bir randevusu varsa yorum/puan bırakabilir (sahte yorumları engellemek için).
+- **Konum**: Veteriner kendi konumunu `Müsaitlik Ayarları` sayfasındaki haritaya tıklayarak seçer (adres yazıp geocoding yapmaya gerek yok); bu konum hem "Harita" sayfasında hem kendi profil sayfasında görünür.
 
 ## Testler
 
@@ -150,7 +165,7 @@ vet-randevu-sistemi/
 │   │   ├── index.ts            # Sunucuyu başlatır
 │   │   ├── lib/                # prisma client, jwt, zaman yardımcıları
 │   │   ├── middleware/         # authenticate, requireRole
-│   │   ├── routes/             # auth, pet, vet, availability, appointment
+│   │   ├── routes/             # auth, admin, pet, vet, availability, appointment
 │   │   └── validators/         # zod şemaları
 │   └── tests/
 └── frontend/
@@ -159,6 +174,7 @@ vet-randevu-sistemi/
         ├── context/AuthContext.tsx
         ├── components/         # Layout, ProtectedRoute
         └── pages/
-            ├── owner/          # Hayvanlarım, Veteriner Seç, Randevu Al, Randevularım
-            └── vet/            # Takvim, Müsaitlik, Randevu Detayı, Hayvan Geçmişi
+            ├── owner/          # Hayvanlarım, Veteriner Seç, Harita, Veteriner Profili, Randevu Al, Randevularım
+            ├── vet/            # Takvim, Müsaitlik (+konum haritası), Randevu Detayı, Hayvan Geçmişi
+            └── admin/          # Onay Bekleyen Veterinerler
 ```

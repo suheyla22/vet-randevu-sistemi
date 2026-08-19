@@ -1,6 +1,30 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Building2, CheckCircle2, AlertCircle, Trash2, CalendarOff, Clock3 } from "lucide-react";
+import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { Building2, CheckCircle2, AlertCircle, Trash2, CalendarOff, Clock3, MapPin } from "lucide-react";
 import { api } from "../../api/client";
+
+const markerIcon = new L.Icon({
+  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41],
+});
+
+const DEFAULT_CENTER: [number, number] = [41.0082, 28.9784]; // İstanbul, konum seçilene kadar varsayılan
+
+function LocationPicker({ onPick }: { onPick: (lat: number, lng: number) => void }) {
+  useMapEvents({
+    click(e) {
+      onPick(e.latlng.lat, e.latlng.lng);
+    },
+  });
+  return null;
+}
 
 interface AvailabilitySlot {
   id: string;
@@ -18,7 +42,14 @@ export function AvailabilitySettingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [profile, setProfile] = useState({ specialty: "", clinicName: "", bio: "" });
+  const [profile, setProfile] = useState({
+    specialty: "",
+    clinicName: "",
+    bio: "",
+    address: "",
+    latitude: null as number | null,
+    longitude: null as number | null,
+  });
   const [profileSaved, setProfileSaved] = useState(false);
 
   const [mode, setMode] = useState<"weekly" | "exception">("weekly");
@@ -41,6 +72,9 @@ export function AvailabilitySettingsPage() {
         specialty: data.profile.specialty ?? "",
         clinicName: data.profile.clinicName ?? "",
         bio: data.profile.bio ?? "",
+        address: data.profile.address ?? "",
+        latitude: data.profile.latitude ?? null,
+        longitude: data.profile.longitude ?? null,
       });
     }
   }
@@ -52,7 +86,14 @@ export function AvailabilitySettingsPage() {
 
   async function handleProfileSubmit(e: FormEvent) {
     e.preventDefault();
-    await api.put("/vets/me/profile", profile);
+    await api.put("/vets/me/profile", {
+      specialty: profile.specialty,
+      clinicName: profile.clinicName,
+      bio: profile.bio,
+      address: profile.address,
+      latitude: profile.latitude ?? undefined,
+      longitude: profile.longitude ?? undefined,
+    });
     setProfileSaved(true);
     setTimeout(() => setProfileSaved(false), 2000);
   }
@@ -116,6 +157,45 @@ export function AvailabilitySettingsPage() {
             />
           </div>
         </div>
+
+        <label className="block text-sm font-medium text-gray-600 mb-1.5">Adres</label>
+        <input
+          value={profile.address}
+          onChange={(e) => setProfile({ ...profile, address: e.target.value })}
+          placeholder="Örn. Bağdat Cad. No:12, Kadıköy"
+          className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+        />
+
+        <label className="flex items-center gap-1.5 text-sm font-medium text-gray-600 mb-1.5">
+          <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+          Konum (haritaya tıklayarak seç)
+        </label>
+        <div className="rounded-lg overflow-hidden border border-gray-200 mb-4" style={{ height: 220 }}>
+          <MapContainer
+            center={
+              profile.latitude != null && profile.longitude != null
+                ? [profile.latitude, profile.longitude]
+                : DEFAULT_CENTER
+            }
+            zoom={profile.latitude != null ? 15 : 11}
+            style={{ height: "100%", width: "100%" }}
+          >
+            <TileLayer
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
+            <LocationPicker onPick={(lat, lng) => setProfile({ ...profile, latitude: lat, longitude: lng })} />
+            {profile.latitude != null && profile.longitude != null && (
+              <Marker position={[profile.latitude, profile.longitude]} icon={markerIcon} />
+            )}
+          </MapContainer>
+        </div>
+        {profile.latitude != null && (
+          <p className="text-xs text-gray-400 mb-4">
+            Seçilen konum: {profile.latitude.toFixed(5)}, {profile.longitude!.toFixed(5)}
+          </p>
+        )}
+
         <button
           type="submit"
           className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition"

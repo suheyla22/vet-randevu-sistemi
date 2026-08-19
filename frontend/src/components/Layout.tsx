@@ -7,12 +7,15 @@ import {
   Search,
   LogOut,
   User,
+  Map,
+  ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 const ownerLinks = [
   { to: "/pets", label: "Hayvanlarım", icon: PawPrint },
   { to: "/vets", label: "Veteriner Seç", icon: Stethoscope },
+  { to: "/vets/map", label: "Harita", icon: Map },
   { to: "/appointments", label: "Randevularım", icon: CalendarDays },
 ];
 
@@ -22,11 +25,19 @@ const vetLinks = [
   { to: "/vet/pet-history", label: "Hayvan Geçmişi", icon: Search },
 ];
 
+const adminLinks = [{ to: "/admin/pending-vets", label: "Onay Bekleyenler", icon: ShieldCheck }];
+
 export function Layout() {
   const { user, logout } = useAuth();
   const location = useLocation();
 
-  const links = user?.role === "pet_owner" ? ownerLinks : user?.role === "vet_admin" ? vetLinks : [];
+  const links = user?.isAdmin
+    ? adminLinks
+    : user?.role === "pet_owner"
+      ? ownerLinks
+      : user?.role === "vet_admin"
+        ? vetLinks
+        : [];
 
   return (
     <div className="min-h-screen bg-emerald-50/40 flex">
@@ -38,7 +49,11 @@ export function Layout() {
           <div>
             <p className="font-semibold text-gray-800 leading-tight">Vet Randevu</p>
             <p className="text-xs text-gray-400 leading-tight">
-              {user?.role === "vet_admin" ? "Veteriner Paneli" : "Hayvan Sahibi"}
+              {user?.isAdmin
+                ? "Klinik Yöneticisi"
+                : user?.role === "vet_admin"
+                  ? "Veteriner Paneli"
+                  : "Hayvan Sahibi"}
             </p>
           </div>
         </div>

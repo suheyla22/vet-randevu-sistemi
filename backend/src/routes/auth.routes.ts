@@ -11,7 +11,7 @@ router.post("/register", async (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0].message });
   }
-  const { fullName, email, password, phone, role } = parsed.data;
+  const { fullName, email, password, phone, role, licenseNumber } = parsed.data;
 
   const existingUser = await prisma.user.findUnique({ where: { email } });
   if (existingUser) {
@@ -19,17 +19,34 @@ router.post("/register", async (req, res) => {
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
+  const isApproved = role !== "vet_admin"; // veteriner kayıtları admin onayı bekler
 
   const user = await prisma.user.create({
-    data: { fullName, email, passwordHash, phone, role },
+    data: { fullName, email, passwordHash, phone, role, isApproved },
   });
+
+  if (role === "vet_admin") {
+    await prisma.vetProfile.create({
+      data: { userId: user.id, licenseNumber },
+    });
+    return res.status(201).json({
+      pendingApproval: true,
+      message: "Kaydınız alındı. Klinik yöneticisi onayladıktan sonra giriş yapabilirsiniz.",
+    });
+  }
 
   const payload = { userId: user.id, role: user.role };
   const accessToken = signAccessToken(payload);
   const refreshToken = signRefreshToken(payload);
 
   return res.status(201).json({
-    user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role },
+    user: {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role,
+      isAdmin: user.isAdmin,
+    },
     accessToken,
     refreshToken,
   });
@@ -52,12 +69,24 @@ router.post("/login", async (req, res) => {
     return res.status(401).json({ error: "Email veya şifre hatalı" });
   }
 
+  if (!user.isApproved) {
+    return res.status(403).json({
+      error: "Hesabınız henüz onaylanmadı. Klinik yöneticisi onayladıktan sonra giriş yapabilirsiniz.",
+    });
+  }
+
   const payload = { userId: user.id, role: user.role };
   const accessToken = signAccessToken(payload);
   const refreshToken = signRefreshToken(payload);
 
   return res.json({
-    user: { id: user.id, fullName: user.fullName, email: user.email, role: user.role },
+    user: {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role,
+      isAdmin: user.isAdmin,
+    },
     accessToken,
     refreshToken,
   });

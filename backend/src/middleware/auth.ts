@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { verifyAccessToken, TokenPayload } from "../lib/jwt";
+import { prisma } from "../lib/prisma";
 
 declare global {
   namespace Express {
@@ -31,4 +32,16 @@ export function requireRole(...roles: TokenPayload["role"][]) {
     }
     next();
   };
+}
+
+// isAdmin bayrağı JWT'de tutulmaz (token üretildikten sonra değişebilir), bu yüzden her istekte DB'den kontrol edilir
+export async function requireAdmin(req: Request, res: Response, next: NextFunction) {
+  if (!req.user) {
+    return res.status(401).json({ error: "Giriş gerekli" });
+  }
+  const user = await prisma.user.findUnique({ where: { id: req.user.userId } });
+  if (!user?.isAdmin) {
+    return res.status(403).json({ error: "Bu işlem için admin yetkisi gerekiyor" });
+  }
+  next();
 }

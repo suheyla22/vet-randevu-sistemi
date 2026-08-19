@@ -47,7 +47,9 @@ export function SelectVetPage() {
                   <Stethoscope className="w-5 h-5 text-emerald-600" />
                 </div>
                 <div>
-                  <p className="font-medium text-gray-800">{vet.fullName}</p>
+                  <Link to={`/vets/${vet.id}`} className="font-medium text-gray-800 hover:text-emerald-700 hover:underline">
+                    {vet.fullName}
+                  </Link>
                   <p className="text-sm text-gray-400 flex items-center gap-1.5 mt-0.5">
                     <Building2 className="w-3.5 h-3.5" />
                     {vet.vetProfile?.clinicName ?? "Klinik bilgisi yok"}
