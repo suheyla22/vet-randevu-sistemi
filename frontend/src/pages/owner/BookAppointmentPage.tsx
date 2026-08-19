@@ -17,7 +17,36 @@ interface AvailabilitySlot {
   isException: boolean;
 }
 
+interface BookedSlot {
+  startTime: string;
+  endTime: string;
+}
+
 const WEEKDAY_NAMES = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+const SLOT_MINUTES = 30; // her randevu bloğunun süresi
+
+function timeToMinutes(time: string): number {
+  const [h, m] = time.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function minutesToTime(total: number): string {
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+// Müsaitlik penceresini SLOT_MINUTES'lık bloklara böler
+function generateSlots(windowStart: string, windowEnd: string): string[] {
+  const result: string[] = [];
+  let cursor = timeToMinutes(windowStart);
+  const end = timeToMinutes(windowEnd);
+  while (cursor + SLOT_MINUTES <= end) {
+    result.push(minutesToTime(cursor));
+    cursor += SLOT_MINUTES;
+  }
+  return result;
+}
 
 export function BookAppointmentPage() {
   const { vetId } = useParams<{ vetId: string }>();
@@ -25,6 +54,7 @@ export function BookAppointmentPage() {
 
   const [pets, setPets] = useState<Pet[]>([]);
   const [slots, setSlots] = useState<AvailabilitySlot[]>([]);
+  const [bookedSlots, setBookedSlots] = useState<BookedSlot[]>([]);
   const [petId, setPetId] = useState("");
   const [date, setDate] = useState("");
   const [startTime, setStartTime] = useState("");
@@ -38,6 +68,15 @@ export function BookAppointmentPage() {
     api.get(`/vets/${vetId}/availability`).then(({ data }) => setSlots(data.slots));
   }, [vetId]);
 
+  useEffect(() => {
+    setStartTime("");
+    if (!date) {
+      setBookedSlots([]);
+      return;
+    }
+    api.get(`/vets/${vetId}/booked-slots`, { params: { date } }).then(({ data }) => setBookedSlots(data.slots));
+  }, [vetId, date]);
+
   const selectedDateWeekday = date ? new Date(date + "T00:00:00Z").getUTCDay() : null;
   const isBlockedByException = slots.some(
     (s) => s.isException && s.date?.slice(0, 10) === date
@@ -47,6 +86,13 @@ export function BookAppointmentPage() {
       !s.isException &&
       ((s.weekday === selectedDateWeekday) || s.date?.slice(0, 10) === date)
   );
+
+  const timeSlots = matchingWindow ? generateSlots(matchingWindow.startTime, matchingWindow.endTime) : [];
+
+  function isSlotTaken(slotStart: string): boolean {
+    const slotEnd = minutesToTime(timeToMinutes(slotStart) + SLOT_MINUTES);
+    return bookedSlots.some((b) => b.startTime < slotEnd && b.endTime > slotStart);
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -58,6 +104,7 @@ export function BookAppointmentPage() {
         vetId,
         date,
         startTime,
+        durationMinutes: SLOT_MINUTES,
         reason: reason || undefined,
       });
       setSuccess(true);
@@ -144,16 +191,44 @@ export function BookAppointmentPage() {
           </div>
         )}
 
-        <label className="block text-sm font-medium text-gray-600 mb-1.5">Saat</label>
-        <input
-          type="time"
-          required
-          value={startTime}
-          onChange={(e) => setStartTime(e.target.value)}
-          min={matchingWindow?.startTime}
-          max={matchingWindow?.endTime}
-          className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-        />
+        {matchingWindow && !isBlockedByException && (
+          <>
+            <label className="block text-sm font-medium text-gray-600 mb-1.5">Saat</label>
+            <div className="grid grid-cols-4 gap-2 mb-2">
+              {timeSlots.map((slot) => {
+                const taken = isSlotTaken(slot);
+                const selected = startTime === slot;
+                return (
+                  <button
+                    key={slot}
+                    type="button"
+                    disabled={taken}
+                    onClick={() => setStartTime(slot)}
+                    className={`text-sm py-2 rounded-lg border font-medium transition ${
+                      taken
+                        ? "bg-red-50 border-red-100 text-red-400 cursor-not-allowed line-through"
+                        : selected
+                          ? "bg-emerald-600 border-emerald-600 text-white shadow-sm shadow-emerald-200"
+                          : "bg-white border-gray-200 text-gray-700 hover:border-emerald-400"
+                    }`}
+                  >
+                    {slot}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-3 text-xs text-gray-400 mb-4">
+              <span className="flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-sm bg-red-100 border border-red-200 inline-block" />
+                Dolu
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block" />
+                Seçili
+              </span>
+            </div>
+          </>
+        )}
 
         <label className="block text-sm font-medium text-gray-600 mb-1.5">Randevu Sebebi</label>
         <textarea
@@ -165,7 +240,7 @@ export function BookAppointmentPage() {
 
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || !startTime}
           className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-medium py-2.5 rounded-lg transition shadow-sm shadow-emerald-200"
         >
           {submitting ? "Gönderiliyor..." : "Randevuyu Onayla"}

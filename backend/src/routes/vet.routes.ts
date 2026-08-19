@@ -95,6 +95,21 @@ router.get("/:vetId/availability", async (req, res) => {
   return res.json({ slots });
 });
 
+// Bir veterinerin belirli bir tarihte dolu olan saat aralıkları (randevu ekranında dolu/boş göstermek için)
+router.get("/:vetId/booked-slots", async (req, res) => {
+  const vetId = String(req.params.vetId);
+  const dateStr = String(req.query.date ?? "");
+  if (!dateStr) {
+    return res.status(400).json({ error: "date parametresi gerekli (YYYY-MM-DD)" });
+  }
+
+  const appointments = await prisma.appointment.findMany({
+    where: { vetId, date: new Date(dateStr), status: { not: "cancelled" } },
+    select: { startTime: true, endTime: true },
+  });
+  return res.json({ slots: appointments });
+});
+
 // Bir veterinerin yorumlarını listeleme
 router.get("/:vetId/reviews", async (req, res) => {
   const vetId = String(req.params.vetId);
