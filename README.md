@@ -144,6 +144,7 @@ Tüm `/api/*` endpoint'leri (auth hariç) `Authorization: Bearer <accessToken>` 
 |---|---|---|---|
 | POST | `/api/appointments` | `pet_owner` | Randevu oluştur. `type` alanı zorunlu (`asi`, `rutin_kontrol`, `tuy_bakim`, `dis_bakimi`, `parazit_tedavisi`, `kisirlastirma`, `hastalik_yaralanma`, `diger`), çakışma kontrolü ile |
 | GET | `/api/appointments` | her ikisi | Kendi randevularını listele |
+| GET | `/api/appointments/summary?period=today\|week` | `vet_admin` | Günün/haftanın işlemlerini türe göre sayısı ve ortalama süresiyle özetler |
 | GET | `/api/appointments/:id` | her ikisi | Randevu detayı |
 | PUT | `/api/appointments/:id/cancel` | `pet_owner` | Randevu iptali (en az 2 saat kala) |
 | PUT | `/api/appointments/:id/status` | `vet_admin` | Durum güncelleme (confirmed/completed/no_show/cancelled) |

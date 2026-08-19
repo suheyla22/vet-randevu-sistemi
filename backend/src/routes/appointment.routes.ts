@@ -107,6 +107,61 @@ router.get("/", async (req, res) => {
   return res.json({ appointments });
 });
 
+// Veterinerin bugün/bu hafta yaptığı işlemlerin türe göre sayısı ve ortalama süresi
+// NOT: "/:id" route'undan ÖNCE tanımlanmalı, yoksa Express "summary" değerini id sanır
+router.get("/summary", requireRole("vet_admin"), async (req, res) => {
+  const period = req.query.period === "week" ? "week" : "today";
+
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+
+  let start: Date;
+  let end: Date;
+  if (period === "today") {
+    start = today;
+    end = new Date(today);
+    end.setUTCDate(end.getUTCDate() + 1);
+  } else {
+    // İçinde bugünün bulunduğu Pazartesi-Pazar haftası
+    const weekday = today.getUTCDay(); // 0 (Pazar) - 6 (Cumartesi)
+    const diffToMonday = weekday === 0 ? -6 : 1 - weekday;
+    start = new Date(today);
+    start.setUTCDate(start.getUTCDate() + diffToMonday);
+    end = new Date(start);
+    end.setUTCDate(end.getUTCDate() + 7);
+  }
+
+  const appointments = await prisma.appointment.findMany({
+    where: {
+      vetId: req.user!.userId,
+      date: { gte: start, lt: end },
+      status: { not: "cancelled" },
+    },
+    select: { type: true, startTime: true, endTime: true },
+  });
+
+  const byType = new Map<string, { count: number; totalMinutes: number }>();
+  for (const a of appointments) {
+    const [sh, sm] = a.startTime.split(":").map(Number);
+    const [eh, em] = a.endTime.split(":").map(Number);
+    const duration = eh * 60 + em - (sh * 60 + sm);
+    const entry = byType.get(a.type) ?? { count: 0, totalMinutes: 0 };
+    entry.count += 1;
+    entry.totalMinutes += duration;
+    byType.set(a.type, entry);
+  }
+
+  const types = [...byType.entries()]
+    .map(([type, { count, totalMinutes }]) => ({
+      type,
+      count,
+      averageDurationMinutes: Math.round(totalMinutes / count),
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  return res.json({ period, totalCount: appointments.length, types });
+});
+
 router.get("/:id", async (req, res) => {
   const id = String(req.params.id);
   const appointment = await prisma.appointment.findUnique({

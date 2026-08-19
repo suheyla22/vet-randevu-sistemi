@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Hourglass, Clock3, ArrowRight, Clock } from "lucide-react";
+import { CalendarDays, Hourglass, Clock3, ArrowRight, Clock, BarChart3 } from "lucide-react";
 import { api } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
+import { APPOINTMENT_TYPES, APPOINTMENT_TYPE_LABELS } from "../../data/appointmentTypes";
 
 interface Appointment {
   id: string;
@@ -14,10 +15,26 @@ interface Appointment {
   owner: { fullName: string };
 }
 
+interface SummaryTypeRow {
+  type: string;
+  count: number;
+  averageDurationMinutes: number;
+}
+
+interface Summary {
+  period: "today" | "week";
+  totalCount: number;
+  types: SummaryTypeRow[];
+}
+
 export function DashboardPage() {
   const { user } = useAuth();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const [period, setPeriod] = useState<"today" | "week">("today");
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);
 
   useEffect(() => {
     api.get("/appointments").then(({ data }) => {
@@ -25,6 +42,14 @@ export function DashboardPage() {
       setLoading(false);
     });
   }, []);
+
+  useEffect(() => {
+    setSummaryLoading(true);
+    api.get("/appointments/summary", { params: { period } }).then(({ data }) => {
+      setSummary(data);
+      setSummaryLoading(false);
+    });
+  }, [period]);
 
   const todayStr = new Date().toISOString().slice(0, 10);
   const today = appointments
@@ -79,6 +104,76 @@ export function DashboardPage() {
           <Clock3 className="w-4 h-4" />
           Müsaitlik Ayarları
         </Link>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-emerald-100 shadow-sm p-6 mb-6">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="flex items-center gap-2 font-medium text-gray-800">
+            <BarChart3 className="w-4 h-4 text-emerald-600" />
+            İşlem Özeti
+          </h2>
+          <div className="flex gap-1 bg-gray-100 rounded-lg p-1">
+            <button
+              onClick={() => setPeriod("today")}
+              className={`text-xs font-medium px-3 py-1.5 rounded-md transition ${
+                period === "today" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
+              }`}
+            >
+              Bugün
+            </button>
+            <button
+              onClick={() => setPeriod("week")}
+              className={`text-xs font-medium px-3 py-1.5 rounded-md transition ${
+                period === "week" ? "bg-white text-gray-800 shadow-sm" : "text-gray-500"
+              }`}
+            >
+              Bu Hafta
+            </button>
+          </div>
+        </div>
+
+        {summaryLoading ? (
+          <div className="space-y-2">
+            {[1, 2].map((i) => (
+              <div key={i} className="h-10 rounded-lg bg-gray-100 animate-pulse" />
+            ))}
+          </div>
+        ) : !summary || summary.types.length === 0 ? (
+          <p className="text-sm text-gray-400">
+            {period === "today" ? "Bugün için" : "Bu hafta için"} kayıtlı işlem yok.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {summary.types.map((row) => {
+              const typeInfo = APPOINTMENT_TYPES.find((t) => t.value === row.type);
+              const Icon = typeInfo?.icon ?? BarChart3;
+              return (
+                <div
+                  key={row.type}
+                  className="flex items-center justify-between px-4 py-2.5 rounded-lg bg-gray-50"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Icon className="w-4 h-4 text-gray-500 shrink-0" />
+                    <span className="text-sm font-medium text-gray-800">
+                      {APPOINTMENT_TYPE_LABELS[row.type] ?? row.type}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-4 text-xs text-gray-500 shrink-0">
+                    <span>{row.count} kez</span>
+                    <span className="flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      ort. {row.averageDurationMinutes} dk
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+            <div className="flex items-center justify-between px-4 pt-2 text-xs text-gray-400 border-t border-gray-100 mt-2">
+              <span>Toplam</span>
+              <span>{summary.totalCount} işlem</span>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl border border-emerald-100 shadow-sm p-6">
