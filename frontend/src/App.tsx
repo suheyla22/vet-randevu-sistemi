@@ -10,6 +10,7 @@ import { VetMapPage } from "./pages/owner/VetMapPage";
 import { VetProfilePage } from "./pages/owner/VetProfilePage";
 import { BookAppointmentPage } from "./pages/owner/BookAppointmentPage";
 import { MyAppointmentsPage } from "./pages/owner/MyAppointmentsPage";
+import { CareGuidePage } from "./pages/owner/CareGuidePage";
 import { CalendarPage } from "./pages/vet/CalendarPage";
 import { AvailabilitySettingsPage } from "./pages/vet/AvailabilitySettingsPage";
 import { AppointmentDetailPage } from "./pages/vet/AppointmentDetailPage";
@@ -80,6 +81,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRole="pet_owner">
                   <MyAppointmentsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/care-guide"
+              element={
+                <ProtectedRoute allowedRole="pet_owner">
+                  <CareGuidePage />
                 </ProtectedRoute>
               }
             />

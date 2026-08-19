@@ -9,6 +9,7 @@ import {
   User,
   Map,
   ShieldCheck,
+  BookOpen,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
@@ -17,6 +18,7 @@ const ownerLinks = [
   { to: "/vets", label: "Veteriner Seç", icon: Stethoscope },
   { to: "/vets/map", label: "Harita", icon: Map },
   { to: "/appointments", label: "Randevularım", icon: CalendarDays },
+  { to: "/care-guide", label: "Bakım Rehberi", icon: BookOpen },
 ];
 
 const vetLinks = [
