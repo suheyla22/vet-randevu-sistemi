@@ -1,10 +1,26 @@
 import { Router } from "express";
+import crypto from "crypto";
 import bcrypt from "bcrypt";
 import { prisma } from "../lib/prisma";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../lib/jwt";
-import { registerSchema, loginSchema } from "../validators/auth.schema";
+import { sendVerificationEmail, sendPasswordResetEmail } from "../lib/email";
+import {
+  registerSchema,
+  loginSchema,
+  verifyEmailSchema,
+  resendVerificationSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} from "../validators/auth.schema";
 
 const router = Router();
+
+const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000; // 24 saat
+const RESET_TTL_MS = 60 * 60 * 1000; // 1 saat
+
+function generateToken() {
+  return crypto.randomBytes(32).toString("hex");
+}
 
 router.post("/register", async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
@@ -20,35 +36,41 @@ router.post("/register", async (req, res) => {
 
   const passwordHash = await bcrypt.hash(password, 10);
   const isApproved = role !== "vet_admin"; // veteriner kayıtları admin onayı bekler
+  const emailVerificationToken = generateToken();
+  const emailVerificationExpires = new Date(Date.now() + VERIFICATION_TTL_MS);
 
   const user = await prisma.user.create({
-    data: { fullName, email, passwordHash, phone, role, isApproved },
+    data: {
+      fullName,
+      email,
+      passwordHash,
+      phone,
+      role,
+      isApproved,
+      emailVerified: false,
+      emailVerificationToken,
+      emailVerificationExpires,
+    },
   });
 
   if (role === "vet_admin") {
     await prisma.vetProfile.create({
       data: { userId: user.id, licenseNumber },
     });
-    return res.status(201).json({
-      pendingApproval: true,
-      message: "Kaydınız alındı. Klinik yöneticisi onayladıktan sonra giriş yapabilirsiniz.",
-    });
   }
 
-  const payload = { userId: user.id, role: user.role };
-  const accessToken = signAccessToken(payload);
-  const refreshToken = signRefreshToken(payload);
+  try {
+    await sendVerificationEmail(email, emailVerificationToken);
+  } catch (err) {
+    console.error("Doğrulama e-postası gönderilemedi:", err);
+  }
 
   return res.status(201).json({
-    user: {
-      id: user.id,
-      fullName: user.fullName,
-      email: user.email,
-      role: user.role,
-      isAdmin: user.isAdmin,
-    },
-    accessToken,
-    refreshToken,
+    pendingVerification: true,
+    message:
+      role === "vet_admin"
+        ? "Kaydınız alındı. Önce email adresini doğrulaman, sonra klinik yöneticisinin onaylaması gerekiyor."
+        : "Kaydınız alındı. Giriş yapabilmek için email adresine gönderilen bağlantıyla hesabını doğrula.",
   });
 });
 
@@ -67,6 +89,13 @@ router.post("/login", async (req, res) => {
   const passwordMatches = await bcrypt.compare(password, user.passwordHash);
   if (!passwordMatches) {
     return res.status(401).json({ error: "Email veya şifre hatalı" });
+  }
+
+  if (!user.emailVerified) {
+    return res.status(403).json({
+      error: "Email adresini doğrulaman gerekiyor. Doğrulama emailini bulamadıysan tekrar gönderebilirsin.",
+      code: "EMAIL_NOT_VERIFIED",
+    });
   }
 
   if (!user.isApproved) {
@@ -90,6 +119,94 @@ router.post("/login", async (req, res) => {
     accessToken,
     refreshToken,
   });
+});
+
+router.post("/verify-email", async (req, res) => {
+  const parsed = verifyEmailSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0].message });
+  }
+
+  const user = await prisma.user.findUnique({ where: { emailVerificationToken: parsed.data.token } });
+  if (!user || !user.emailVerificationExpires || user.emailVerificationExpires < new Date()) {
+    return res.status(400).json({ error: "Geçersiz ya da süresi dolmuş doğrulama bağlantısı" });
+  }
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { emailVerified: true, emailVerificationToken: null, emailVerificationExpires: null },
+  });
+
+  return res.json({ message: "Email adresin doğrulandı, artık giriş yapabilirsin." });
+});
+
+router.post("/resend-verification", async (req, res) => {
+  const parsed = resendVerificationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0].message });
+  }
+
+  const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+  if (user && !user.emailVerified) {
+    const emailVerificationToken = generateToken();
+    const emailVerificationExpires = new Date(Date.now() + VERIFICATION_TTL_MS);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { emailVerificationToken, emailVerificationExpires },
+    });
+    try {
+      await sendVerificationEmail(user.email, emailVerificationToken);
+    } catch (err) {
+      console.error("Doğrulama e-postası gönderilemedi:", err);
+    }
+  }
+
+  // Kullanıcı numaralandırma saldırılarına (enumeration) karşı, hesap var/yok fark etmeksizin aynı cevap dönülür
+  return res.json({ message: "Eğer bu email kayıtlıysa, doğrulama bağlantısı gönderildi." });
+});
+
+router.post("/forgot-password", async (req, res) => {
+  const parsed = forgotPasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0].message });
+  }
+
+  const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+  if (user) {
+    const passwordResetToken = generateToken();
+    const passwordResetExpires = new Date(Date.now() + RESET_TTL_MS);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordResetToken, passwordResetExpires },
+    });
+    try {
+      await sendPasswordResetEmail(user.email, passwordResetToken);
+    } catch (err) {
+      console.error("Şifre sıfırlama e-postası gönderilemedi:", err);
+    }
+  }
+
+  return res.json({ message: "Eğer bu email kayıtlıysa, şifre sıfırlama bağlantısı gönderildi." });
+});
+
+router.post("/reset-password", async (req, res) => {
+  const parsed = resetPasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.issues[0].message });
+  }
+
+  const user = await prisma.user.findUnique({ where: { passwordResetToken: parsed.data.token } });
+  if (!user || !user.passwordResetExpires || user.passwordResetExpires < new Date()) {
+    return res.status(400).json({ error: "Geçersiz ya da süresi dolmuş sıfırlama bağlantısı" });
+  }
+
+  const passwordHash = await bcrypt.hash(parsed.data.password, 10);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash, passwordResetToken: null, passwordResetExpires: null },
+  });
+
+  return res.json({ message: "Şifren güncellendi, yeni şifrenle giriş yapabilirsin." });
 });
 
 router.post("/refresh", (req, res) => {

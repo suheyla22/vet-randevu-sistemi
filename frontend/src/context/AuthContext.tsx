@@ -18,7 +18,7 @@ interface AuthContextValue {
     password: string;
     role: "pet_owner" | "vet_admin";
     licenseNumber?: string;
-  }) => Promise<{ pendingApproval: boolean; message?: string }>;
+  }) => Promise<{ message: string }>;
   logout: () => void;
 }
 
@@ -49,12 +49,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     role: "pet_owner" | "vet_admin";
     licenseNumber?: string;
   }) {
+    // Kayıt artık hiçbir rol için otomatik giriş yapmıyor — önce email doğrulaması
+    // (veteriner için ayrıca admin onayı) gerekiyor
     const { data } = await api.post("/auth/register", payload);
-    if (data.pendingApproval) {
-      return { pendingApproval: true, message: data.message as string };
-    }
-    saveSession(data.user, data.accessToken, data.refreshToken);
-    return { pendingApproval: false };
+    return { message: data.message as string };
   }
 
   function logout() {

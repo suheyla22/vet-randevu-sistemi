@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { PawPrint, Mail, Lock, AlertCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { api } from "../api/client";
 
 export function LoginPage() {
   const { login, user } = useAuth();
@@ -9,20 +10,33 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    setNeedsVerification(false);
+    setResendMessage(null);
     setLoading(true);
     try {
       await login(email, password);
       navigate("/");
     } catch (err: any) {
       setError(err.response?.data?.error ?? "Giriş başarısız");
+      if (err.response?.data?.code === "EMAIL_NOT_VERIFIED") {
+        setNeedsVerification(true);
+      }
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleResend() {
+    setResendMessage(null);
+    await api.post("/auth/resend-verification", { email });
+    setResendMessage("Doğrulama emaili tekrar gönderildi, gelen kutunu kontrol et.");
   }
 
   if (user) {
@@ -42,9 +56,23 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit} className="bg-white p-8 rounded-2xl shadow-sm border border-emerald-100">
           {error && (
-            <div className="mb-4 flex items-start gap-2 text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg p-3">
+            <div className="mb-2 flex items-start gap-2 text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg p-3">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               {error}
+            </div>
+          )}
+          {needsVerification && (
+            <button
+              type="button"
+              onClick={handleResend}
+              className="mb-4 text-xs text-emerald-600 hover:underline font-medium"
+            >
+              Doğrulama emailini tekrar gönder
+            </button>
+          )}
+          {resendMessage && (
+            <div className="mb-4 text-xs text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg p-2.5">
+              {resendMessage}
             </div>
           )}
 
@@ -60,7 +88,12 @@ export function LoginPage() {
             />
           </div>
 
-          <label className="block text-sm font-medium text-gray-600 mb-1.5">Şifre</label>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="block text-sm font-medium text-gray-600">Şifre</label>
+            <Link to="/forgot-password" className="text-xs text-emerald-600 hover:underline">
+              Şifremi unuttum
+            </Link>
+          </div>
           <div className="relative mb-6">
             <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input

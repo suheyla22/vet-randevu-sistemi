@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { PawPrint, User, Mail, Lock, AlertCircle, Stethoscope, Home, BadgeCheck, Hourglass } from "lucide-react";
+import { Link } from "react-router-dom";
+import { PawPrint, User, Mail, Lock, AlertCircle, Stethoscope, Home, BadgeCheck, MailCheck } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 export function RegisterPage() {
   const { register } = useAuth();
-  const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,11 +26,7 @@ export function RegisterPage() {
         role,
         licenseNumber: role === "vet_admin" ? licenseNumber : undefined,
       });
-      if (result.pendingApproval) {
-        setPendingMessage(result.message ?? "Kaydınız alındı, onay bekleniyor.");
-      } else {
-        navigate("/");
-      }
+      setPendingMessage(result.message);
     } catch (err: any) {
       setError(err.response?.data?.error ?? "Kayıt başarısız");
     } finally {
@@ -43,10 +38,10 @@ export function RegisterPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-4">
         <div className="w-full max-w-sm bg-white p-8 rounded-2xl shadow-sm border border-emerald-100 text-center">
-          <div className="w-14 h-14 rounded-2xl bg-amber-100 flex items-center justify-center mx-auto mb-4">
-            <Hourglass className="w-7 h-7 text-amber-600" />
+          <div className="w-14 h-14 rounded-2xl bg-emerald-100 flex items-center justify-center mx-auto mb-4">
+            <MailCheck className="w-7 h-7 text-emerald-600" />
           </div>
-          <h1 className="text-lg font-semibold text-gray-800 mb-2">Onay Bekleniyor</h1>
+          <h1 className="text-lg font-semibold text-gray-800 mb-2">Email Adresini Kontrol Et</h1>
           <p className="text-sm text-gray-500 mb-6">{pendingMessage}</p>
           <Link
             to="/login"

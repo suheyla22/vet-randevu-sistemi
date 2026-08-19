@@ -21,6 +21,7 @@ async function main() {
       role: "vet_admin",
       phone: "0555 111 22 33",
       isApproved: true, // demo hesabı, elle onaylı geliyor
+      emailVerified: true, // demo hesabı, elle doğrulanmış geliyor
     },
   });
 
@@ -46,6 +47,7 @@ async function main() {
       passwordHash,
       role: "pet_owner",
       isAdmin: true,
+      emailVerified: true,
     },
   });
 
@@ -58,6 +60,7 @@ async function main() {
       passwordHash,
       role: "pet_owner",
       phone: "0555 444 55 66",
+      emailVerified: true,
     },
   });
 

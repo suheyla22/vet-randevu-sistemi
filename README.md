@@ -60,8 +60,21 @@ Frontend `http://localhost:5173` adresinde çalışır (backend'e `/api` proxy's
 | `PORT` | Backend'in dinleyeceği port (varsayılan 3000) |
 | `JWT_ACCESS_SECRET` | Access token imzalama anahtarı |
 | `JWT_REFRESH_SECRET` | Refresh token imzalama anahtarı |
+| `FRONTEND_URL` | Doğrulama/sıfırlama e-postalarındaki bağlantıların işaret ettiği adres (varsayılan `http://localhost:5173`) |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | Opsiyonel. Boş bırakılırsa hiç e-posta gönderilmez, bağlantı backend konsoluna yazdırılır (bkz. aşağıdaki "Email Gönderimi" bölümü) |
 
 Gerçek `.env` dosyası git'e eklenmez, sadece placeholder değerler içeren `.env.example` eklenir.
+
+## Email Gönderimi (Geliştirme Modu)
+
+`SMTP_HOST` tanımlı değilse (varsayılan durum), email doğrulama ve şifre sıfırlama bağlantıları gerçekten gönderilmez — backend konsoluna şu şekilde yazdırılır:
+
+```
+📧 [DEV] E-posta gönderilmedi (SMTP ayarlı değil) — "Email adresini doğrula" (kullanici@example.com)
+   Bağlantı: http://localhost:5173/verify-email?token=...
+```
+
+Test ederken bu bağlantıyı backend'in çalıştığı terminalden kopyalayıp tarayıcıda açman yeterli. Gerçek e-posta göndermek istersen `.env` dosyasına bir SMTP sağlayıcısının bilgilerini gir (örn. Gmail için bir "uygulama şifresi" oluşturup `SMTP_HOST=smtp.gmail.com`, `SMTP_USER`, `SMTP_PASS` değerlerini doldur).
 
 ## Demo Hesapları
 
@@ -73,7 +86,7 @@ Gerçek `.env` dosyası git'e eklenmez, sadece placeholder değerler içeren `.e
 | Hayvan Sahibi | `mehmet@example.com` | `sifre123` |
 | Klinik Yöneticisi (admin) | `admin@vetklinik.com` | `sifre123` |
 
-Seed ayrıca veterinere Pazartesi-Cuma 09:00-17:00 haftalık müsaitlik ve hayvan sahibine 2 hayvan (Boncuk, Duman) ekler. Admin hesabı `isAdmin` bayrağıyla işaretlidir; rolü `pet_owner` olsa da giriş yapınca sadece "Onay Bekleyenler" ekranını görür.
+Seed ayrıca veterinere Pazartesi-Cuma 09:00-17:00 haftalık müsaitlik ve hayvan sahibine 2 hayvan (Boncuk, Duman) ekler. Admin hesabı `isAdmin` bayrağıyla işaretlidir; rolü `pet_owner` olsa da giriş yapınca sadece "Onay Bekleyenler" ekranını görür. Üç demo hesap da `emailVerified: true` ile gelir, ekstra doğrulama adımı gerekmez.
 
 ## API Endpoint Listesi
 
@@ -82,8 +95,12 @@ Tüm `/api/*` endpoint'leri (auth hariç) `Authorization: Bearer <accessToken>` 
 ### Auth
 | Metod | Yol | Açıklama |
 |---|---|---|
-| POST | `/api/auth/register` | Kayıt. `pet_owner` anında giriş yapar; `vet_admin` lisans numarası ister ve admin onayı bekler (token dönmez) |
-| POST | `/api/auth/login` | Giriş. Onaylanmamış veteriner hesapları 403 alır |
+| POST | `/api/auth/register` | Kayıt. Hiçbir rol için token dönmez — önce email doğrulaması (`vet_admin` için ayrıca admin onayı) gerekir |
+| POST | `/api/auth/login` | Giriş. Doğrulanmamış email 403 (`code: EMAIL_NOT_VERIFIED`), onaylanmamış veteriner 403 döner |
+| POST | `/api/auth/verify-email` | `{ token }` — kayıt sırasında gönderilen bağlantıdaki token'ı doğrular |
+| POST | `/api/auth/resend-verification` | `{ email }` — doğrulama emailini tekrar gönderir |
+| POST | `/api/auth/forgot-password` | `{ email }` — şifre sıfırlama bağlantısı gönderir (hesap var/yok fark etmeksizin aynı cevap) |
+| POST | `/api/auth/reset-password` | `{ token, password }` — yeni şifreyi kaydeder |
 | POST | `/api/auth/refresh` | Access token yenileme |
 
 ### Admin — `isAdmin: true`
@@ -138,7 +155,9 @@ Tüm `/api/*` endpoint'leri (auth hariç) `Authorization: Bearer <accessToken>` 
 - **Tıbbi kayıt bütünlüğü**: `MedicalRecord` için hiçbir update/delete endpoint'i yoktur — sadece `create`.
 - **Yetkilendirme**: Her endpoint sahiplik (ownership) kontrolü yapar; bir kullanıcı başkasının hayvanına/randevusuna erişemez.
 - **İptal kuralı**: Hayvan sahibi randevusunu ancak randevu saatine en az 2 saat kalana kadar iptal edebilir.
-- **Veteriner onayı**: Kayıt sırasında `vet_admin` rolü seçilirse hesap `isApproved: false` ile oluşur, giriş yapamaz. Sadece `isAdmin: true` olan bir hesap onaylayabilir/reddedebilir.
+- **Email doğrulama**: Hiçbir hesap (rolü ne olursa olsun) email adresini doğrulamadan giriş yapamaz. Doğrulama token'ı 24 saat geçerlidir.
+- **Şifre sıfırlama**: Sıfırlama token'ı 1 saat geçerlidir, kullanıldıktan sonra geçersiz olur. `forgot-password` endpoint'i her zaman aynı genel mesajı döner (kayıtlı email listesinin dışarıdan tahmin edilmesini — user enumeration — engellemek için).
+- **Veteriner onayı**: Kayıt sırasında `vet_admin` rolü seçilirse hesap `isApproved: false` ile oluşur, email doğrulansa bile admin onaylamadan giriş yapamaz. Sadece `isAdmin: true` olan bir hesap onaylayabilir/reddedebilir.
 - **Yorum yetkisi**: Bir hayvan sahibi, ancak o veterinerle `completed` durumunda bir randevusu varsa yorum/puan bırakabilir (sahte yorumları engellemek için).
 - **Konum**: Veteriner kendi konumunu `Müsaitlik Ayarları` sayfasındaki haritaya tıklayarak seçer (adres yazıp geocoding yapmaya gerek yok); bu konum hem "Harita" sayfasında hem kendi profil sayfasında görünür.
 
@@ -163,7 +182,7 @@ vet-randevu-sistemi/
 │   ├── src/
 │   │   ├── app.ts              # Express app (test edilebilir)
 │   │   ├── index.ts            # Sunucuyu başlatır
-│   │   ├── lib/                # prisma client, jwt, zaman yardımcıları
+│   │   ├── lib/                # prisma client, jwt, email, zaman yardımcıları
 │   │   ├── middleware/         # authenticate, requireRole
 │   │   ├── routes/             # auth, admin, pet, vet, availability, appointment
 │   │   └── validators/         # zod şemaları

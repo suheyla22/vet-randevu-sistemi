@@ -18,3 +18,20 @@ export const loginSchema = z.object({
   email: z.string().email("Geçerli bir email adresi girin"),
   password: z.string().min(1, "Şifre gerekli"),
 });
+
+export const verifyEmailSchema = z.object({
+  token: z.string().min(1, "Token gerekli"),
+});
+
+export const resendVerificationSchema = z.object({
+  email: z.string().email("Geçerli bir email adresi girin"),
+});
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email("Geçerli bir email adresi girin"),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, "Token gerekli"),
+  password: z.string().min(6, "Şifre en az 6 karakter olmalı"),
+});

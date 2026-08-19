@@ -18,8 +18,8 @@ const TEST_DATE_STR = TEST_DATE.toISOString().slice(0, 10);
 const TEST_WEEKDAY = TEST_DATE.getUTCDay();
 
 beforeAll(async () => {
-  // Veteriner kaydı admin onayı bekler duruma düşer (token dönmez), test bunu
-  // gerçek admin akışına girmeden doğrudan veritabanında onaylayarak atlıyor
+  // Kayıt sonrası email doğrulaması ve admin onayı beklenir (token dönmez);
+  // test bunu gerçek akışlara girmeden doğrudan veritabanında işaretleyerek atlıyor
   await request(app).post("/api/auth/register").send({
     fullName: "Test Vet",
     email: vetEmail,
@@ -27,7 +27,10 @@ beforeAll(async () => {
     role: "vet_admin",
     licenseNumber: "TEST-LICENSE-1",
   });
-  await prisma.user.update({ where: { email: vetEmail }, data: { isApproved: true } });
+  await prisma.user.update({
+    where: { email: vetEmail },
+    data: { isApproved: true, emailVerified: true },
+  });
 
   const vetLoginRes = await request(app)
     .post("/api/auth/login")
@@ -40,13 +43,18 @@ beforeAll(async () => {
     .set("Authorization", `Bearer ${vetToken}`)
     .send({ weekday: TEST_WEEKDAY, startTime: "00:00", endTime: "23:59" });
 
-  const ownerRes = await request(app).post("/api/auth/register").send({
+  await request(app).post("/api/auth/register").send({
     fullName: "Test Owner",
     email: ownerEmail,
     password: "sifre123",
     role: "pet_owner",
   });
-  ownerToken = ownerRes.body.accessToken;
+  await prisma.user.update({ where: { email: ownerEmail }, data: { emailVerified: true } });
+
+  const ownerLoginRes = await request(app)
+    .post("/api/auth/login")
+    .send({ email: ownerEmail, password: "sifre123" });
+  ownerToken = ownerLoginRes.body.accessToken;
 
   const petRes = await request(app)
     .post("/api/pets")

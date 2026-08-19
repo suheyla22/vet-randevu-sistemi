@@ -36,6 +36,12 @@ model User {
   isAdmin      Boolean  @default(false) // klinik yöneticisi: bekleyen veterinerleri onaylayabilir
   createdAt    DateTime @default(now())
 
+  emailVerified             Boolean   @default(false)
+  emailVerificationToken    String?   @unique
+  emailVerificationExpires  DateTime?
+  passwordResetToken        String?   @unique
+  passwordResetExpires      DateTime?
+
   vetProfile        VetProfile?
   pets              Pet[]
   availabilitySlots AvailabilitySlot[]
