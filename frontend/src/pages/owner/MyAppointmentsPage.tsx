@@ -1,4 +1,14 @@
 import { useEffect, useState } from "react";
+import {
+  CalendarDays,
+  Clock,
+  AlertCircle,
+  Hourglass,
+  CheckCircle2,
+  BadgeCheck,
+  Ban,
+  UserX,
+} from "lucide-react";
 import { api } from "../../api/client";
 
 interface Appointment {
@@ -12,20 +22,12 @@ interface Appointment {
   vet: { fullName: string };
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  pending: "Bekliyor",
-  confirmed: "Onaylandı",
-  completed: "Tamamlandı",
-  cancelled: "İptal Edildi",
-  no_show: "Gelmedi",
-};
-
-const STATUS_COLORS: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-800",
-  confirmed: "bg-blue-100 text-blue-800",
-  completed: "bg-green-100 text-green-800",
-  cancelled: "bg-gray-100 text-gray-600",
-  no_show: "bg-red-100 text-red-800",
+const STATUS_META: Record<string, { label: string; className: string; icon: typeof Hourglass }> = {
+  pending: { label: "Bekliyor", className: "bg-amber-100 text-amber-800", icon: Hourglass },
+  confirmed: { label: "Onaylandı", className: "bg-blue-100 text-blue-800", icon: BadgeCheck },
+  completed: { label: "Tamamlandı", className: "bg-emerald-100 text-emerald-800", icon: CheckCircle2 },
+  cancelled: { label: "İptal Edildi", className: "bg-gray-100 text-gray-500", icon: Ban },
+  no_show: { label: "Gelmedi", className: "bg-red-100 text-red-800", icon: UserX },
 };
 
 export function MyAppointmentsPage() {
@@ -60,23 +62,32 @@ export function MyAppointmentsPage() {
 
   function renderAppointment(a: Appointment) {
     const canCancel = a.status === "pending" || a.status === "confirmed";
+    const meta = STATUS_META[a.status];
+    const StatusIcon = meta.icon;
     return (
-      <div key={a.id} className="bg-white p-4 rounded-xl shadow flex items-center justify-between">
+      <div
+        key={a.id}
+        className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between"
+      >
         <div>
           <p className="font-medium text-gray-800">
             {a.pet.name} — Dr. {a.vet.fullName}
           </p>
-          <p className="text-sm text-gray-500">
-            {new Date(a.date).toLocaleDateString("tr-TR")} · {a.startTime}–{a.endTime}
+          <p className="text-sm text-gray-400 flex items-center gap-1.5 mt-0.5">
+            <CalendarDays className="w-3.5 h-3.5" />
+            {new Date(a.date).toLocaleDateString("tr-TR")}
+            <Clock className="w-3.5 h-3.5 ml-1" />
+            {a.startTime}–{a.endTime}
             {a.reason ? ` · ${a.reason}` : ""}
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <span className={`text-xs px-2 py-1 rounded-full font-medium ${STATUS_COLORS[a.status]}`}>
-            {STATUS_LABELS[a.status]}
+          <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium ${meta.className}`}>
+            <StatusIcon className="w-3 h-3" />
+            {meta.label}
           </span>
           {canCancel && (
-            <button onClick={() => handleCancel(a.id)} className="text-sm text-red-600 hover:underline">
+            <button onClick={() => handleCancel(a.id)} className="text-sm text-red-600 hover:underline font-medium">
               İptal Et
             </button>
           )}
@@ -87,20 +98,24 @@ export function MyAppointmentsPage() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <h1 className="text-2xl font-semibold text-gray-800 mb-6">Randevularım</h1>
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold text-gray-800">Randevularım</h1>
+        <p className="text-sm text-gray-400 mt-0.5">Geçmiş ve gelecek randevularını görüntüle</p>
+      </div>
 
       {error && (
-        <div className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded p-2">
+        <div className="mb-4 flex items-start gap-2 text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg p-3">
+          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
           {error}
         </div>
       )}
 
       {loading ? (
-        <p className="text-gray-500">Yükleniyor...</p>
+        <p className="text-gray-400 text-sm">Yükleniyor...</p>
       ) : (
         <>
-          <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">Gelecek</h2>
-          <div className="grid gap-3 mb-8">
+          <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Gelecek</h2>
+          <div className="grid gap-2 mb-8">
             {upcoming.length === 0 ? (
               <p className="text-gray-400 text-sm">Gelecek randevu yok.</p>
             ) : (
@@ -108,8 +123,8 @@ export function MyAppointmentsPage() {
             )}
           </div>
 
-          <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">Geçmiş</h2>
-          <div className="grid gap-3">
+          <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Geçmiş</h2>
+          <div className="grid gap-2">
             {past.length === 0 ? (
               <p className="text-gray-400 text-sm">Geçmiş randevu yok.</p>
             ) : (

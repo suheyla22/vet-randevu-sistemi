@@ -15,7 +15,7 @@ async function main() {
     where: { email: "elif@vetklinik.com" },
     update: {},
     create: {
-      fullName: "Dr. Elif Demir",
+      fullName: "Elif Demir",
       email: "elif@vetklinik.com",
       passwordHash,
       role: "vet_admin",

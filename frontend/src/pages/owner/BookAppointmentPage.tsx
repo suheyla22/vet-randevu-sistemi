@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { CalendarClock, CheckCircle2, AlertCircle, PawPrint } from "lucide-react";
 import { api } from "../../api/client";
 
 interface Pet {
@@ -75,60 +76,75 @@ export function BookAppointmentPage() {
 
   return (
     <div className="max-w-lg mx-auto">
-      <h1 className="text-2xl font-semibold text-gray-800 mb-6">Randevu Al</h1>
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold text-gray-800">Randevu Al</h1>
+        <p className="text-sm text-gray-400 mt-0.5">Hayvanını, tarihi ve saati seç</p>
+      </div>
 
-      <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl shadow">
+      <form onSubmit={handleSubmit} className="bg-white p-6 rounded-2xl shadow-sm border border-emerald-100">
         {error && (
-          <div className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded p-2">
+          <div className="mb-4 flex items-start gap-2 text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg p-3">
+            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
             {error}
           </div>
         )}
         {success && (
-          <div className="mb-4 text-sm text-green-700 bg-green-50 border border-green-200 rounded p-2">
+          <div className="mb-4 flex items-start gap-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg p-3">
+            <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" />
             Randevu oluşturuldu! Yönlendiriliyorsunuz...
           </div>
         )}
 
-        <label className="block text-sm text-gray-600 mb-1">Hayvan</label>
-        <select
-          required
-          value={petId}
-          onChange={(e) => setPetId(e.target.value)}
-          className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
-        >
-          <option value="">Seçiniz</option>
-          {pets.map((pet) => (
-            <option key={pet.id} value={pet.id}>
-              {pet.name}
-            </option>
-          ))}
-        </select>
+        <label className="block text-sm font-medium text-gray-600 mb-1.5">Hayvan</label>
+        <div className="relative mb-4">
+          <PawPrint className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <select
+            required
+            value={petId}
+            onChange={(e) => setPetId(e.target.value)}
+            className="w-full border border-gray-200 rounded-lg pl-9 pr-3 py-2.5 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-emerald-400"
+          >
+            <option value="">Seçiniz</option>
+            {pets.map((pet) => (
+              <option key={pet.id} value={pet.id}>
+                {pet.name}
+              </option>
+            ))}
+          </select>
+        </div>
 
-        <label className="block text-sm text-gray-600 mb-1">Tarih</label>
+        <label className="block text-sm font-medium text-gray-600 mb-1.5">Tarih</label>
         <input
           type="date"
           required
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="w-full border border-gray-300 rounded px-3 py-2 mb-2"
+          className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm mb-2 focus:outline-none focus:ring-2 focus:ring-emerald-400"
         />
 
         {date && (
-          <p className="text-xs mb-4">
+          <div
+            className={`flex items-center gap-1.5 text-xs mb-4 px-3 py-2 rounded-lg ${
+              isBlockedByException || !matchingWindow
+                ? "bg-red-50 text-red-600"
+                : "bg-emerald-50 text-emerald-700"
+            }`}
+          >
+            <CalendarClock className="w-3.5 h-3.5 shrink-0" />
             {isBlockedByException ? (
-              <span className="text-red-600">Veteriner bu tarihte müsait değil (izin/tatil).</span>
+              <span>Veteriner bu tarihte müsait değil (izin/tatil).</span>
             ) : matchingWindow ? (
-              <span className="text-green-600">
-                {WEEKDAY_NAMES[selectedDateWeekday!]} günü {matchingWindow.startTime}–{matchingWindow.endTime}
-                {" "}arası müsait
+              <span>
+                {WEEKDAY_NAMES[selectedDateWeekday!]} günü {matchingWindow.startTime}–{matchingWindow.endTime} arası
+                müsait
               </span>
             ) : (
-              <span className="text-red-600">Veteriner bu gün için müsaitlik tanımlamamış.</span>
+              <span>Veteriner bu gün için müsaitlik tanımlamamış.</span>
             )}
-          </p>
+          </div>
         )}
 
-        <label className="block text-sm text-gray-600 mb-1">Saat</label>
+        <label className="block text-sm font-medium text-gray-600 mb-1.5">Saat</label>
         <input
           type="time"
           required
@@ -136,21 +152,21 @@ export function BookAppointmentPage() {
           onChange={(e) => setStartTime(e.target.value)}
           min={matchingWindow?.startTime}
           max={matchingWindow?.endTime}
-          className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
+          className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-emerald-400"
         />
 
-        <label className="block text-sm text-gray-600 mb-1">Randevu Sebebi</label>
+        <label className="block text-sm font-medium text-gray-600 mb-1.5">Randevu Sebebi</label>
         <textarea
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          className="w-full border border-gray-300 rounded px-3 py-2 mb-6"
+          className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm mb-6 focus:outline-none focus:ring-2 focus:ring-emerald-400"
           rows={3}
         />
 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium py-2 rounded"
+          className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-medium py-2.5 rounded-lg transition shadow-sm shadow-emerald-200"
         >
           {submitting ? "Gönderiliyor..." : "Randevuyu Onayla"}
         </button>

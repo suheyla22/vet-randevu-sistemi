@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { CalendarDays, Hourglass, CheckCircle2, BadgeCheck, Ban, UserX } from "lucide-react";
 import { api } from "../../api/client";
 
 interface Appointment {
@@ -13,20 +14,12 @@ interface Appointment {
   owner: { fullName: string };
 }
 
-const STATUS_LABELS: Record<string, string> = {
-  pending: "Bekliyor",
-  confirmed: "Onaylandı",
-  completed: "Tamamlandı",
-  cancelled: "İptal Edildi",
-  no_show: "Gelmedi",
-};
-
-const STATUS_COLORS: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-800",
-  confirmed: "bg-blue-100 text-blue-800",
-  completed: "bg-green-100 text-green-800",
-  cancelled: "bg-gray-100 text-gray-600",
-  no_show: "bg-red-100 text-red-800",
+const STATUS_META: Record<string, { label: string; className: string; icon: typeof Hourglass }> = {
+  pending: { label: "Bekliyor", className: "bg-amber-100 text-amber-800", icon: Hourglass },
+  confirmed: { label: "Onaylandı", className: "bg-blue-100 text-blue-800", icon: BadgeCheck },
+  completed: { label: "Tamamlandı", className: "bg-emerald-100 text-emerald-800", icon: CheckCircle2 },
+  cancelled: { label: "İptal Edildi", className: "bg-gray-100 text-gray-500", icon: Ban },
+  no_show: { label: "Gelmedi", className: "bg-red-100 text-red-800", icon: UserX },
 };
 
 export function CalendarPage() {
@@ -50,16 +43,22 @@ export function CalendarPage() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <h1 className="text-2xl font-semibold text-gray-800 mb-6">Takvim</h1>
+      <div className="mb-8">
+        <h1 className="text-2xl font-semibold text-gray-800">Takvim</h1>
+        <p className="text-sm text-gray-400 mt-0.5">Randevularını tarihe göre görüntüle</p>
+      </div>
 
       {loading ? (
-        <p className="text-gray-500">Yükleniyor...</p>
+        <p className="text-gray-400 text-sm">Yükleniyor...</p>
       ) : sortedDates.length === 0 ? (
-        <p className="text-gray-500">Henüz randevu yok.</p>
+        <div className="bg-white rounded-2xl border border-dashed border-emerald-200 py-16 flex flex-col items-center">
+          <CalendarDays className="w-6 h-6 text-emerald-400 mb-3" />
+          <p className="text-gray-500 text-sm">Henüz randevu yok.</p>
+        </div>
       ) : (
         sortedDates.map((date) => (
           <div key={date} className="mb-6">
-            <h2 className="text-sm font-semibold text-gray-500 uppercase mb-2">
+            <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">
               {new Date(date).toLocaleDateString("tr-TR", {
                 weekday: "long",
                 day: "numeric",
@@ -70,26 +69,33 @@ export function CalendarPage() {
               {groups
                 .get(date)!
                 .sort((a, b) => a.startTime.localeCompare(b.startTime))
-                .map((a) => (
-                  <Link
-                    key={a.id}
-                    to={`/vet/appointments/${a.id}`}
-                    className="bg-white p-4 rounded-xl shadow flex items-center justify-between hover:shadow-md transition"
-                  >
-                    <div>
-                      <p className="font-medium text-gray-800">
-                        {a.startTime}–{a.endTime} · {a.pet.name}
-                      </p>
-                      <p className="text-sm text-gray-500">
-                        Sahip: {a.owner.fullName}
-                        {a.reason ? ` · ${a.reason}` : ""}
-                      </p>
-                    </div>
-                    <span className={`text-xs px-2 py-1 rounded-full font-medium ${STATUS_COLORS[a.status]}`}>
-                      {STATUS_LABELS[a.status]}
-                    </span>
-                  </Link>
-                ))}
+                .map((a) => {
+                  const meta = STATUS_META[a.status];
+                  const StatusIcon = meta.icon;
+                  return (
+                    <Link
+                      key={a.id}
+                      to={`/vet/appointments/${a.id}`}
+                      className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between hover:border-emerald-200 transition"
+                    >
+                      <div>
+                        <p className="font-medium text-gray-800">
+                          {a.startTime}–{a.endTime} · {a.pet.name}
+                        </p>
+                        <p className="text-sm text-gray-400 mt-0.5">
+                          Sahip: {a.owner.fullName}
+                          {a.reason ? ` · ${a.reason}` : ""}
+                        </p>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium shrink-0 ${meta.className}`}
+                      >
+                        <StatusIcon className="w-3 h-3" />
+                        {meta.label}
+                      </span>
+                    </Link>
+                  );
+                })}
             </div>
           </div>
         ))

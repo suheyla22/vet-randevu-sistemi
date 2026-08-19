@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { PawPrint, Plus, Weight, Pencil, X, AlertCircle } from "lucide-react";
 import { api } from "../../api/client";
 
 interface Pet {
@@ -71,69 +72,83 @@ export function MyPetsPage() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-semibold text-gray-800">Hayvanlarım</h1>
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-800">Hayvanlarım</h1>
+          <p className="text-sm text-gray-400 mt-0.5">Evcil hayvanlarını buradan yönet</p>
+        </div>
         <button
           onClick={startAdd}
-          className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded"
+          className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg shadow-sm shadow-emerald-200 transition"
         >
-          + Hayvan Ekle
+          <Plus className="w-4 h-4" />
+          Hayvan Ekle
         </button>
       </div>
 
       {showForm && (
-        <form onSubmit={handleSubmit} className="bg-white p-6 rounded-xl shadow mb-6">
+        <form onSubmit={handleSubmit} className="bg-white p-6 rounded-2xl shadow-sm border border-emerald-100 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-medium text-gray-800">{editingId ? "Hayvanı Düzenle" : "Yeni Hayvan"}</h2>
+            <button type="button" onClick={() => setShowForm(false)} className="text-gray-400 hover:text-gray-600">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
           {error && (
-            <div className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded p-2">
+            <div className="mb-4 flex items-start gap-2 text-sm text-red-700 bg-red-50 border border-red-100 rounded-lg p-3">
+              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               {error}
             </div>
           )}
-          <div className="grid grid-cols-2 gap-4 mb-4">
+          <div className="grid grid-cols-2 gap-4 mb-5">
             <div>
-              <label className="block text-sm text-gray-600 mb-1">Ad</label>
+              <label className="block text-sm font-medium text-gray-600 mb-1.5">Ad</label>
               <input
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className="w-full border border-gray-300 rounded px-3 py-2"
+                className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
               />
             </div>
             <div>
-              <label className="block text-sm text-gray-600 mb-1">Tür (Kedi, Köpek...)</label>
+              <label className="block text-sm font-medium text-gray-600 mb-1.5">Tür (Kedi, Köpek...)</label>
               <input
                 required
                 value={form.species}
                 onChange={(e) => setForm({ ...form, species: e.target.value })}
-                className="w-full border border-gray-300 rounded px-3 py-2"
+                className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
               />
             </div>
             <div>
-              <label className="block text-sm text-gray-600 mb-1">Cins</label>
+              <label className="block text-sm font-medium text-gray-600 mb-1.5">Cins</label>
               <input
                 value={form.breed}
                 onChange={(e) => setForm({ ...form, breed: e.target.value })}
-                className="w-full border border-gray-300 rounded px-3 py-2"
+                className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
               />
             </div>
             <div>
-              <label className="block text-sm text-gray-600 mb-1">Ağırlık (kg)</label>
+              <label className="block text-sm font-medium text-gray-600 mb-1.5">Ağırlık (kg)</label>
               <input
                 type="number"
                 step="0.1"
                 value={form.weight}
                 onChange={(e) => setForm({ ...form, weight: e.target.value })}
-                className="w-full border border-gray-300 rounded px-3 py-2"
+                className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
               />
             </div>
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-4 py-2 rounded">
+            <button
+              type="submit"
+              className="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition"
+            >
               Kaydet
             </button>
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-4 py-2 rounded"
+              className="bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium px-4 py-2.5 rounded-lg transition"
             >
               Vazgeç
             </button>
@@ -142,22 +157,43 @@ export function MyPetsPage() {
       )}
 
       {loading ? (
-        <p className="text-gray-500">Yükleniyor...</p>
+        <p className="text-gray-400 text-sm">Yükleniyor...</p>
       ) : pets.length === 0 ? (
-        <p className="text-gray-500">Henüz hayvan eklemedin.</p>
+        <div className="bg-white rounded-2xl border border-dashed border-emerald-200 py-16 flex flex-col items-center">
+          <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center mb-3">
+            <PawPrint className="w-6 h-6 text-emerald-400" />
+          </div>
+          <p className="text-gray-500 text-sm">Henüz hayvan eklemedin.</p>
+        </div>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-3">
           {pets.map((pet) => (
-            <div key={pet.id} className="bg-white p-4 rounded-xl shadow flex items-center justify-between">
-              <div>
-                <p className="font-medium text-gray-800">{pet.name}</p>
-                <p className="text-sm text-gray-500">
-                  {pet.species}
-                  {pet.breed ? ` · ${pet.breed}` : ""}
-                  {pet.weight ? ` · ${pet.weight} kg` : ""}
-                </p>
+            <div
+              key={pet.id}
+              className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between hover:border-emerald-200 transition"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
+                  <PawPrint className="w-5 h-5 text-emerald-600" />
+                </div>
+                <div>
+                  <p className="font-medium text-gray-800">{pet.name}</p>
+                  <p className="text-sm text-gray-400 flex items-center gap-1.5">
+                    {pet.species}
+                    {pet.breed ? ` · ${pet.breed}` : ""}
+                    {pet.weight ? (
+                      <span className="inline-flex items-center gap-0.5">
+                        · <Weight className="w-3 h-3" /> {pet.weight} kg
+                      </span>
+                    ) : null}
+                  </p>
+                </div>
               </div>
-              <button onClick={() => startEdit(pet)} className="text-sm text-blue-600 hover:underline">
+              <button
+                onClick={() => startEdit(pet)}
+                className="flex items-center gap-1.5 text-sm text-emerald-600 hover:text-emerald-700 font-medium"
+              >
+                <Pencil className="w-3.5 h-3.5" />
                 Düzenle
               </button>
             </div>
