@@ -78,7 +78,7 @@ describe("Randevu çakışma kontrolü", () => {
     const res = await request(app)
       .post("/api/appointments")
       .set("Authorization", `Bearer ${ownerToken}`)
-      .send({ petId, vetId, date: TEST_DATE_STR, startTime: "10:00", reason: "Test" });
+      .send({ petId, vetId, date: TEST_DATE_STR, startTime: "10:00", type: "rutin_kontrol", reason: "Test" });
 
     expect(res.status).toBe(201);
     expect(res.body.appointment.status).toBe("pending");
@@ -88,7 +88,7 @@ describe("Randevu çakışma kontrolü", () => {
     const res = await request(app)
       .post("/api/appointments")
       .set("Authorization", `Bearer ${ownerToken}`)
-      .send({ petId, vetId, date: TEST_DATE_STR, startTime: "10:15", reason: "Çakışan" });
+      .send({ petId, vetId, date: TEST_DATE_STR, startTime: "10:15", type: "rutin_kontrol", reason: "Çakışan" });
 
     expect(res.status).toBe(409);
   });
@@ -105,6 +105,7 @@ describe("Randevu çakışma kontrolü", () => {
         vetId,
         date: nextDate.toISOString().slice(0, 10),
         startTime: "10:00",
+        type: "rutin_kontrol",
         reason: "Tanımsız gün",
       });
 
@@ -116,7 +117,7 @@ describe("Randevu çakışma kontrolü", () => {
       request(app)
         .post("/api/appointments")
         .set("Authorization", `Bearer ${ownerToken}`)
-        .send({ petId, vetId, date: TEST_DATE_STR, startTime: "15:00", reason: "Paralel" })
+        .send({ petId, vetId, date: TEST_DATE_STR, startTime: "15:00", type: "asi", reason: "Paralel" })
     );
 
     const results = await Promise.all(attempts);

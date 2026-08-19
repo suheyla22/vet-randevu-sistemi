@@ -126,6 +126,7 @@ Tüm `/api/*` endpoint'leri (auth hariç) `Authorization: Bearer <accessToken>` 
 | GET | `/api/vets` | Onaylı veterinerleri listele (konum bilgisiyle, harita için) |
 | GET | `/api/vets/:vetId` | Herkese açık profil: klinik, konum, ortalama puan |
 | GET | `/api/vets/:vetId/availability` | Bir veterinerin müsaitlik bloklarını görüntüle |
+| GET | `/api/vets/:vetId/booked-slots?date=` | O tarihte dolu (iptal edilmemiş) randevu saatleri — randevu ekranında dolu/boş göstermek için |
 | GET | `/api/vets/:vetId/reviews` | Veterinere ait yorumları listele |
 | POST | `/api/vets/:vetId/reviews` | Yorum ekle/güncelle (`pet_owner`, sadece tamamlanmış randevusu varsa) |
 | GET | `/api/vets/me/profile` | Kendi klinik profilini getir (`vet_admin`) |
@@ -141,7 +142,7 @@ Tüm `/api/*` endpoint'leri (auth hariç) `Authorization: Bearer <accessToken>` 
 ### Randevular (Appointments)
 | Metod | Yol | Rol | Açıklama |
 |---|---|---|---|
-| POST | `/api/appointments` | `pet_owner` | Randevu oluştur (çakışma kontrolü ile) |
+| POST | `/api/appointments` | `pet_owner` | Randevu oluştur. `type` alanı zorunlu (`asi`, `rutin_kontrol`, `tuy_bakim`, `dis_bakimi`, `parazit_tedavisi`, `kisirlastirma`, `hastalik_yaralanma`, `diger`), çakışma kontrolü ile |
 | GET | `/api/appointments` | her ikisi | Kendi randevularını listele |
 | GET | `/api/appointments/:id` | her ikisi | Randevu detayı |
 | PUT | `/api/appointments/:id/cancel` | `pet_owner` | Randevu iptali (en az 2 saat kala) |

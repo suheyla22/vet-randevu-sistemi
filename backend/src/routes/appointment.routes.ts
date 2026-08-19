@@ -41,7 +41,7 @@ router.post("/", requireRole("pet_owner"), async (req, res) => {
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0].message });
   }
-  const { petId, vetId, date, startTime, durationMinutes, reason } = parsed.data;
+  const { petId, vetId, date, startTime, durationMinutes, type, reason } = parsed.data;
   const endTime = addMinutes(startTime, durationMinutes);
 
   const pet = await prisma.pet.findUnique({ where: { id: petId } });
@@ -82,7 +82,7 @@ router.post("/", requireRole("pet_owner"), async (req, res) => {
       }
 
       return tx.appointment.create({
-        data: { petId, ownerId: req.user!.userId, vetId, date, startTime, endTime, reason },
+        data: { petId, ownerId: req.user!.userId, vetId, date, startTime, endTime, type, reason },
       });
     });
 

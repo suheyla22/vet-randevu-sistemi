@@ -125,6 +125,7 @@ model Appointment {
   startTime String
   endTime   String
   status    AppointmentStatus @default(pending)
+  type      String            @default("diger") // asi, rutin_kontrol, tuy_bakim, dis_bakimi, parazit_tedavisi, kisirlastirma, hastalik_yaralanma, diger
   reason    String?
   createdAt DateTime          @default(now())
 

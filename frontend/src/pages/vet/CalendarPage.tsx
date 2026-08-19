@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { CalendarDays, Hourglass, CheckCircle2, BadgeCheck, Ban, UserX } from "lucide-react";
 import { api } from "../../api/client";
 import { SkeletonList } from "../../components/Skeleton";
+import { APPOINTMENT_TYPE_LABELS } from "../../data/appointmentTypes";
 
 interface Appointment {
   id: string;
@@ -10,6 +11,7 @@ interface Appointment {
   startTime: string;
   endTime: string;
   status: string;
+  type: string;
   reason: string | null;
   pet: { name: string };
   owner: { fullName: string };
@@ -84,7 +86,7 @@ export function CalendarPage() {
                           {a.startTime}–{a.endTime} · {a.pet.name}
                         </p>
                         <p className="text-sm text-gray-400 mt-0.5">
-                          Sahip: {a.owner.fullName}
+                          Sahip: {a.owner.fullName} · {APPOINTMENT_TYPE_LABELS[a.type] ?? a.type}
                           {a.reason ? ` · ${a.reason}` : ""}
                         </p>
                       </div>

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { api } from "../../api/client";
 import { SkeletonList } from "../../components/Skeleton";
+import { APPOINTMENT_TYPE_LABELS } from "../../data/appointmentTypes";
 
 interface Appointment {
   id: string;
@@ -18,6 +19,7 @@ interface Appointment {
   startTime: string;
   endTime: string;
   status: string;
+  type: string;
   reason: string | null;
   pet: { name: string };
   vet: { fullName: string };
@@ -79,6 +81,7 @@ export function MyAppointmentsPage() {
             {new Date(a.date).toLocaleDateString("tr-TR")}
             <Clock className="w-3.5 h-3.5 ml-1" />
             {a.startTime}–{a.endTime}
+            {` · ${APPOINTMENT_TYPE_LABELS[a.type] ?? a.type}`}
             {a.reason ? ` · ${a.reason}` : ""}
           </p>
         </div>
