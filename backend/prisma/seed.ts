@@ -34,6 +34,10 @@ async function main() {
       clinicName: "Şifa Veteriner Kliniği",
       bio: "10 yıllık deneyimli veteriner hekim.",
       licenseNumber: "TR-VET-4821",
+      // Ören, Anamur/Mersin — gerçek bir konum, kurgusal bir klinik adıyla
+      address: "Ören Mahallesi, Anamur/Mersin",
+      latitude: 36.0461506,
+      longitude: 32.7791804,
     },
   });
 
