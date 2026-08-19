@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { PawPrint, Plus, Weight, Pencil, X, AlertCircle } from "lucide-react";
 import { api } from "../../api/client";
+import { SkeletonList } from "../../components/Skeleton";
 
 interface Pet {
   id: string;
@@ -157,7 +158,7 @@ export function MyPetsPage() {
       )}
 
       {loading ? (
-        <p className="text-gray-400 text-sm">Yükleniyor...</p>
+        <SkeletonList count={3} />
       ) : pets.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-emerald-200 py-16 flex flex-col items-center">
           <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center mb-3">

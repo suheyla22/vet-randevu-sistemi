@@ -11,18 +11,20 @@ import { VetProfilePage } from "./pages/owner/VetProfilePage";
 import { BookAppointmentPage } from "./pages/owner/BookAppointmentPage";
 import { MyAppointmentsPage } from "./pages/owner/MyAppointmentsPage";
 import { CareGuidePage } from "./pages/owner/CareGuidePage";
+import { DashboardPage as OwnerDashboardPage } from "./pages/owner/DashboardPage";
 import { CalendarPage } from "./pages/vet/CalendarPage";
 import { AvailabilitySettingsPage } from "./pages/vet/AvailabilitySettingsPage";
 import { AppointmentDetailPage } from "./pages/vet/AppointmentDetailPage";
 import { PetHistorySearchPage } from "./pages/vet/PetHistorySearchPage";
+import { DashboardPage as VetDashboardPage } from "./pages/vet/DashboardPage";
 import { PendingVetsPage } from "./pages/admin/PendingVetsPage";
 
-function HomeRedirect() {
+function HomePage() {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
   if (user.isAdmin) return <Navigate to="/admin/pending-vets" replace />;
-  if (user.role === "pet_owner") return <Navigate to="/pets" replace />;
-  return <Navigate to="/vet/calendar" replace />;
+  if (user.role === "pet_owner") return <OwnerDashboardPage />;
+  return <VetDashboardPage />;
 }
 
 export default function App() {
@@ -34,7 +36,7 @@ export default function App() {
           <Route path="/register" element={<RegisterPage />} />
 
           <Route element={<Layout />}>
-            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/" element={<HomePage />} />
 
             <Route
               path="/pets"

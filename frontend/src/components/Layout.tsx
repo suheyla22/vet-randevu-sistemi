@@ -10,10 +10,19 @@ import {
   Map,
   ShieldCheck,
   BookOpen,
+  LayoutDashboard,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
-const ownerLinks = [
+interface NavLink {
+  to: string;
+  label: string;
+  icon: typeof PawPrint;
+  exact?: boolean;
+}
+
+const ownerLinks: NavLink[] = [
+  { to: "/", label: "Anasayfa", icon: LayoutDashboard, exact: true },
   { to: "/pets", label: "Hayvanlarım", icon: PawPrint },
   { to: "/vets", label: "Veteriner Seç", icon: Stethoscope },
   { to: "/vets/map", label: "Harita", icon: Map },
@@ -21,13 +30,14 @@ const ownerLinks = [
   { to: "/care-guide", label: "Bakım Rehberi", icon: BookOpen },
 ];
 
-const vetLinks = [
+const vetLinks: NavLink[] = [
+  { to: "/", label: "Anasayfa", icon: LayoutDashboard, exact: true },
   { to: "/vet/calendar", label: "Takvim", icon: CalendarDays },
   { to: "/vet/availability", label: "Müsaitlik Ayarları", icon: Clock },
   { to: "/vet/pet-history", label: "Hayvan Geçmişi", icon: Search },
 ];
 
-const adminLinks = [{ to: "/admin/pending-vets", label: "Onay Bekleyenler", icon: ShieldCheck }];
+const adminLinks: NavLink[] = [{ to: "/admin/pending-vets", label: "Onay Bekleyenler", icon: ShieldCheck }];
 
 export function Layout() {
   const { user, logout } = useAuth();
@@ -63,7 +73,9 @@ export function Layout() {
         <nav className="flex-1 px-3 py-4 space-y-1">
           {links.map((link) => {
             const Icon = link.icon;
-            const active = location.pathname.startsWith(link.to);
+            const active = link.exact
+              ? location.pathname === link.to
+              : location.pathname.startsWith(link.to);
             return (
               <Link
                 key={link.to}

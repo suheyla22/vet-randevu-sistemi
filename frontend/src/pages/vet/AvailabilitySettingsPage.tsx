@@ -4,6 +4,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Building2, CheckCircle2, AlertCircle, Trash2, CalendarOff, Clock3, MapPin, Search } from "lucide-react";
 import { api } from "../../api/client";
+import { SkeletonList } from "../../components/Skeleton";
 
 const markerIcon = new L.Icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
@@ -395,7 +396,7 @@ export function AvailabilitySettingsPage() {
       </form>
 
       {loading ? (
-        <p className="text-gray-400 text-sm">Yükleniyor...</p>
+        <SkeletonList count={3} height={48} />
       ) : (
         <>
           <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Haftalık Program</h2>

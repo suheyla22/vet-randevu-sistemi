@@ -15,6 +15,7 @@ import {
   UserX,
 } from "lucide-react";
 import { api } from "../../api/client";
+import { SkeletonBlock } from "../../components/Skeleton";
 
 interface MedicalRecord {
   id: string;
@@ -85,7 +86,13 @@ export function AppointmentDetailPage() {
     }
   }
 
-  if (!appointment) return <p className="text-gray-400 text-sm">Yükleniyor...</p>;
+  if (!appointment)
+    return (
+      <div className="max-w-lg mx-auto space-y-4">
+        <SkeletonBlock style={{ height: 60 }} />
+        <SkeletonBlock style={{ height: 140 }} />
+      </div>
+    );
 
   const meta = STATUS_META[appointment.status];
   const StatusIcon = meta.icon;

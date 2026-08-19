@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import { Stethoscope, Building2, MapPin, Star, MessageSquare, AlertCircle, ArrowRight } from "lucide-react";
 import { api } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
+import { SkeletonBlock } from "../../components/Skeleton";
 
 const markerIcon = new L.Icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
@@ -87,7 +88,14 @@ export function VetProfilePage() {
     }
   }
 
-  if (!vet) return <p className="text-gray-400 text-sm">Yükleniyor...</p>;
+  if (!vet)
+    return (
+      <div className="max-w-2xl mx-auto space-y-4">
+        <SkeletonBlock style={{ height: 120 }} />
+        <SkeletonBlock style={{ height: 220 }} />
+        <SkeletonBlock style={{ height: 160 }} />
+      </div>
+    );
 
   return (
     <div className="max-w-2xl mx-auto">

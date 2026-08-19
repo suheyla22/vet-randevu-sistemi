@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, Hourglass, CheckCircle2, BadgeCheck, Ban, UserX } from "lucide-react";
 import { api } from "../../api/client";
+import { SkeletonList } from "../../components/Skeleton";
 
 interface Appointment {
   id: string;
@@ -49,7 +50,7 @@ export function CalendarPage() {
       </div>
 
       {loading ? (
-        <p className="text-gray-400 text-sm">Yükleniyor...</p>
+        <SkeletonList count={4} />
       ) : sortedDates.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-emerald-200 py-16 flex flex-col items-center">
           <CalendarDays className="w-6 h-6 text-emerald-400 mb-3" />

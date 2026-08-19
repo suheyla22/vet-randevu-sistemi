@@ -5,6 +5,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Map as MapIcon } from "lucide-react";
 import { api } from "../../api/client";
+import { SkeletonBlock } from "../../components/Skeleton";
 
 // Vite ile Leaflet'in varsayılan pin ikonu doğru yüklenmez, elle CDN üzerinden ayarlıyoruz
 const markerIcon = new L.Icon({
@@ -68,7 +69,7 @@ export function VetMapPage() {
       </div>
 
       {loading ? (
-        <p className="text-gray-400 text-sm">Yükleniyor...</p>
+        <SkeletonBlock className="w-full" style={{ height: 420 }} />
       ) : (
         <>
           <div className="rounded-2xl overflow-hidden border border-emerald-100 shadow-sm" style={{ height: 420 }}>

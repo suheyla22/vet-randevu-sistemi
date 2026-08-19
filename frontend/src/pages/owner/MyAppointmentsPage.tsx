@@ -10,6 +10,7 @@ import {
   UserX,
 } from "lucide-react";
 import { api } from "../../api/client";
+import { SkeletonList } from "../../components/Skeleton";
 
 interface Appointment {
   id: string;
@@ -111,7 +112,7 @@ export function MyAppointmentsPage() {
       )}
 
       {loading ? (
-        <p className="text-gray-400 text-sm">Yükleniyor...</p>
+        <SkeletonList count={4} />
       ) : (
         <>
           <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Gelecek</h2>

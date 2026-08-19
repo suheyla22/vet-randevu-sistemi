@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Stethoscope, Building2, ArrowRight } from "lucide-react";
 import { api } from "../../api/client";
+import { SkeletonList } from "../../components/Skeleton";
 
 interface Vet {
   id: string;
@@ -29,7 +30,7 @@ export function SelectVetPage() {
       </div>
 
       {loading ? (
-        <p className="text-gray-400 text-sm">Yükleniyor...</p>
+        <SkeletonList count={3} height={80} />
       ) : vets.length === 0 ? (
         <div className="bg-white rounded-2xl border border-dashed border-emerald-200 py-16 flex flex-col items-center">
           <Stethoscope className="w-6 h-6 text-emerald-400 mb-3" />
