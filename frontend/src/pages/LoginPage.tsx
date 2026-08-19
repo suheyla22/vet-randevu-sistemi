@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { PawPrint, Mail, Lock, AlertCircle } from "lucide-react";
+import { Mail, Lock, AlertCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../api/client";
+import { CatMascot } from "../components/CatMascot";
 
 export function LoginPage() {
   const { login, user } = useAuth();
@@ -46,10 +47,8 @@ export function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-4">
       <div className="w-full max-w-sm">
-        <div className="flex flex-col items-center mb-8">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-200 mb-3">
-            <PawPrint className="w-7 h-7 text-white" strokeWidth={2.5} />
-          </div>
+        <div className="flex flex-col items-center mb-6">
+          <CatMascot className="w-28 h-28 -mb-1" />
           <h1 className="text-xl font-semibold text-gray-800">Vet Randevu Sistemi</h1>
           <p className="text-sm text-gray-400">Hesabına giriş yap</p>
         </div>
