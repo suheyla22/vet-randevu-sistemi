@@ -61,20 +61,27 @@ Frontend `http://localhost:5173` adresinde çalışır (backend'e `/api` proxy's
 | `JWT_ACCESS_SECRET` | Access token imzalama anahtarı |
 | `JWT_REFRESH_SECRET` | Refresh token imzalama anahtarı |
 | `FRONTEND_URL` | Doğrulama/sıfırlama e-postalarındaki bağlantıların işaret ettiği adres (varsayılan `http://localhost:5173`) |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | Opsiyonel. Boş bırakılırsa hiç e-posta gönderilmez, bağlantı backend konsoluna yazdırılır (bkz. aşağıdaki "Email Gönderimi" bölümü) |
+| `RESEND_API_KEY` / `RESEND_FROM` | Önerilen email gönderim yöntemi (bkz. aşağıdaki "Email Gönderimi" bölümü) |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | Alternatif: klasik SMTP. `RESEND_API_KEY` tanımlıysa bu ayarlar dikkate alınmaz |
 
 Gerçek `.env` dosyası git'e eklenmez, sadece placeholder değerler içeren `.env.example` eklenir.
 
-## Email Gönderimi (Geliştirme Modu)
+## Email Gönderimi
 
-`SMTP_HOST` tanımlı değilse (varsayılan durum), email doğrulama ve şifre sıfırlama bağlantıları gerçekten gönderilmez — backend konsoluna şu şekilde yazdırılır:
+**Öncelik sırası:** `RESEND_API_KEY` tanımlıysa → Resend (HTTP API) kullanılır. Değilse `SMTP_HOST` tanımlıysa → klasik SMTP kullanılır. İkisi de tanımlı değilse → hiçbir ağ isteği yapılmaz, bağlantı backend konsoluna yazdırılır:
 
 ```
-📧 [DEV] E-posta gönderilmedi (SMTP ayarlı değil) — "Email adresini doğrula" (kullanici@example.com)
+📧 [DEV] E-posta gönderilmedi (RESEND_API_KEY/SMTP_HOST ayarlı değil) — "Email adresini doğrula" (kullanici@example.com)
    Bağlantı: http://localhost:5173/verify-email?token=...
 ```
 
-Test ederken bu bağlantıyı backend'in çalıştığı terminalden kopyalayıp tarayıcıda açman yeterli. Gerçek e-posta göndermek istersen `.env` dosyasına bir SMTP sağlayıcısının bilgilerini gir (örn. Gmail için bir "uygulama şifresi" oluşturup `SMTP_HOST=smtp.gmail.com`, `SMTP_USER`, `SMTP_PASS` değerlerini doldur).
+Test ederken bu bağlantıyı backend'in çalıştığı terminalden kopyalayıp tarayıcıda açman yeterli.
+
+**Neden Resend önerilir:** Birçok ev/kurumsal ağ, SMTP portlarını (587/465/25) tamamen engeller — bu engel varsa Gmail dahil hiçbir SMTP sağlayıcısı çalışmaz. Resend'in HTTP API'si normal 443 (HTTPS) portunu kullandığı için bu kısıtlamadan etkilenmez.
+
+1. [resend.com](https://resend.com)'da ücretsiz hesap aç, **API Keys**'den bir anahtar oluştur
+2. `.env` dosyasına `RESEND_API_KEY=re_...` olarak ekle
+3. **Önemli sınırlama:** Resend'in ücretsiz/doğrulanmamış modunda e-postalar sadece hesabı açan adrese gidebilir. Rastgele kullanıcılara (farklı email adreslerine) gerçekten göndermek için Resend'de bir alan adı (domain) doğrulaman gerekir.
 
 ## Demo Hesapları
 
