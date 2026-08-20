@@ -66,6 +66,14 @@ router.get("/:vetId", async (req, res) => {
     _avg: { rating: true },
     _count: { rating: true },
   });
+  const completedAppointmentCount = await prisma.appointment.count({
+    where: { vetId, status: "completed" },
+  });
+  const distinctPatients = await prisma.appointment.findMany({
+    where: { vetId, status: { not: "cancelled" } },
+    select: { petId: true },
+    distinct: ["petId"],
+  });
 
   return res.json({
     vet: {
@@ -79,6 +87,9 @@ router.get("/:vetId", async (req, res) => {
       longitude: profile?.longitude ?? null,
       averageRating: aggregate._avg.rating,
       reviewCount: aggregate._count.rating,
+      completedAppointmentCount,
+      patientCount: distinctPatients.length,
+      memberSince: user.createdAt,
     },
   });
 });
