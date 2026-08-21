@@ -61,27 +61,31 @@ Frontend `http://localhost:5173` adresinde çalışır (backend'e `/api` proxy's
 | `JWT_ACCESS_SECRET` | Access token imzalama anahtarı |
 | `JWT_REFRESH_SECRET` | Refresh token imzalama anahtarı |
 | `FRONTEND_URL` | Doğrulama/sıfırlama e-postalarındaki bağlantıların işaret ettiği adres (varsayılan `http://localhost:5173`) |
-| `RESEND_API_KEY` / `RESEND_FROM` | Önerilen email gönderim yöntemi (bkz. aşağıdaki "Email Gönderimi" bölümü) |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | Alternatif: klasik SMTP. `RESEND_API_KEY` tanımlıysa bu ayarlar dikkate alınmaz |
+| `BREVO_API_KEY` / `BREVO_SENDER_EMAIL` / `BREVO_SENDER_NAME` | En önerilen email gönderim yöntemi (bkz. aşağıdaki "Email Gönderimi" bölümü) |
+| `RESEND_API_KEY` / `RESEND_FROM` | Alternatif email gönderim yöntemi — sadece hesap sahibinin kendi adresine gönderebilir |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | Alternatif: klasik SMTP. `BREVO_API_KEY`/`RESEND_API_KEY` tanımlıysa bu ayarlar dikkate alınmaz |
 
 Gerçek `.env` dosyası git'e eklenmez, sadece placeholder değerler içeren `.env.example` eklenir.
 
 ## Email Gönderimi
 
-**Öncelik sırası:** `RESEND_API_KEY` tanımlıysa → Resend (HTTP API) kullanılır. Değilse `SMTP_HOST` tanımlıysa → klasik SMTP kullanılır. İkisi de tanımlı değilse → hiçbir ağ isteği yapılmaz, bağlantı backend konsoluna yazdırılır:
+**Öncelik sırası:** `BREVO_API_KEY` tanımlıysa → Brevo (HTTP API) kullanılır. Değilse `RESEND_API_KEY` tanımlıysa → Resend kullanılır. Değilse `SMTP_HOST` tanımlıysa → klasik SMTP kullanılır. Hiçbiri tanımlı değilse → hiçbir ağ isteği yapılmaz, bağlantı backend konsoluna yazdırılır.
 
-```
-📧 [DEV] E-posta gönderilmedi (RESEND_API_KEY/SMTP_HOST ayarlı değil) — "Email adresini doğrula" (kullanici@example.com)
-   Bağlantı: http://localhost:5173/verify-email?token=...
-```
+**Neden HTTP API'ler (Brevo/Resend) önerilir:** Birçok ev/kurumsal ağ, SMTP portlarını (587/465/25) tamamen engeller — bu engel varsa Gmail dahil hiçbir SMTP sağlayıcısı çalışmaz. Bu servislerin HTTP API'si normal 443 (HTTPS) portunu kullandığı için bu kısıtlamadan etkilenmez.
 
-Test ederken bu bağlantıyı backend'in çalıştığı terminalden kopyalayıp tarayıcıda açman yeterli.
+**Brevo (önerilen — domain almadan herkese gönderim):**
+1. [brevo.com](https://brevo.com)'da ücretsiz hesap aç
+2. **Senders, Domains & Dedicated IPs → Senders → Add a Sender**'dan kendi gerçek email adresini (Gmail/iCloud/vb.) ekle, adresine gelen 6 haneli kodla doğrula — domain gerekmez
+3. **Settings → SMTP & API → API Keys**'den bir anahtar oluştur
+4. `.env` dosyasına ekle: `BREVO_API_KEY=xkeysib-...`, `BREVO_SENDER_EMAIL=doğruladığın@adresin.com`
+5. Günde 300 mail ücretsiz, **herhangi bir alıcıya** (Gmail, Hotmail, iCloud, ne olursa olsun) gönderim yapılabilir
 
-**Neden Resend önerilir:** Birçok ev/kurumsal ağ, SMTP portlarını (587/465/25) tamamen engeller — bu engel varsa Gmail dahil hiçbir SMTP sağlayıcısı çalışmaz. Resend'in HTTP API'si normal 443 (HTTPS) portunu kullandığı için bu kısıtlamadan etkilenmez.
-
+**Resend (alternatif — sadece hesap sahibinin kendi adresine):**
 1. [resend.com](https://resend.com)'da ücretsiz hesap aç, **API Keys**'den bir anahtar oluştur
 2. `.env` dosyasına `RESEND_API_KEY=re_...` olarak ekle
-3. **Önemli sınırlama:** Resend'in ücretsiz/doğrulanmamış modunda e-postalar sadece hesabı açan adrese gidebilir. Rastgele kullanıcılara (farklı email adreslerine) gerçekten göndermek için Resend'de bir alan adı (domain) doğrulaman gerekir.
+3. **Önemli sınırlama:** Resend'in ücretsiz/doğrulanmamış modunda e-postalar sadece hesabı açan adrese gidebilir. Rastgele kullanıcılara gerçekten göndermek için Resend'de bir alan adı (domain) doğrulaman gerekir.
+
+**Yedek plan — hiçbiri yapılandırılmamışsa/başarısız olursa:** Bu proje, gerçek gönderim başarısız olduğunda (örn. Resend sandbox kısıtlaması, hiçbir servis yapılandırılmamış) backend API cevabına doğrulama/sıfırlama bağlantısını `verificationLink` / `resetLink` alanı olarak ekler; frontend de bunu kullanıcıya doğrudan tıklanabilir bir buton olarak gösterir. Böylece Brevo kurulmasa bile sınırsız sayıda kullanıcı kayıt olup kendini doğrulayabilir. Gerçek email başarıyla giderse bu buton hiç görünmez, normal "gelen kutunu kontrol et" mesajı yeterli olur.
 
 ## Demo Hesapları
 

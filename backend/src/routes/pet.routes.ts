@@ -116,4 +116,45 @@ router.get("/:id/medical-history", async (req, res) => {
   return res.json({ records });
 });
 
+// Bir hayvana daha önce uygulanmış bakım kategorilerinin (aşı, tüy bakımı, vb.)
+// özeti — tamamlanmış randevuların türü ve tarihi. Hem hayvan sahibinin "daha önce
+// neler yapıldı" görmesi hem de veterinerin hızlı bir kontrol listesi görmesi için.
+router.get("/:id/care-history", async (req, res) => {
+  const id = String(req.params.id);
+  const pet = await prisma.pet.findUnique({ where: { id } });
+  if (!pet) {
+    return res.status(404).json({ error: "Hayvan bulunamadı" });
+  }
+
+  if (req.user!.role === "pet_owner") {
+    if (pet.ownerId !== req.user!.userId) {
+      return res.status(403).json({ error: "Bu hayvana erişim yetkiniz yok" });
+    }
+    const appointments = await prisma.appointment.findMany({
+      where: { petId: id, status: "completed" },
+      select: { id: true, type: true, date: true },
+      orderBy: { date: "desc" },
+    });
+    return res.json({ appointments });
+  }
+
+  // vet_admin: sadece kendi kliniğindeki randevulardan doğan geçmişi görebilir
+  const viewer = await prisma.user.findUnique({
+    where: { id: req.user!.userId },
+    include: { vetProfile: true },
+  });
+  const clinicName = viewer?.vetProfile?.clinicName ?? null;
+
+  const appointments = await prisma.appointment.findMany({
+    where: {
+      petId: id,
+      status: "completed",
+      vet: clinicName ? { vetProfile: { clinicName } } : undefined,
+    },
+    select: { id: true, type: true, date: true },
+    orderBy: { date: "desc" },
+  });
+  return res.json({ appointments });
+});
+
 export default router;

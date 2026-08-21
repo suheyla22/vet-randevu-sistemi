@@ -59,8 +59,10 @@ router.post("/register", async (req, res) => {
     });
   }
 
+  let verificationLink: string | undefined;
   try {
-    await sendVerificationEmail(email, emailVerificationToken);
+    const { delivered, link } = await sendVerificationEmail(email, emailVerificationToken);
+    if (!delivered) verificationLink = link;
   } catch (err) {
     console.error("Doğrulama e-postası gönderilemedi:", err);
   }
@@ -71,6 +73,7 @@ router.post("/register", async (req, res) => {
       role === "vet_admin"
         ? "Kaydınız alındı. Önce email adresini doğrulaman, sonra klinik yöneticisinin onaylaması gerekiyor."
         : "Kaydınız alındı. Giriş yapabilmek için email adresine gönderilen bağlantıyla hesabını doğrula.",
+    verificationLink,
   });
 });
 
@@ -147,6 +150,7 @@ router.post("/resend-verification", async (req, res) => {
   }
 
   const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+  let verificationLink: string | undefined;
   if (user && !user.emailVerified) {
     const emailVerificationToken = generateToken();
     const emailVerificationExpires = new Date(Date.now() + VERIFICATION_TTL_MS);
@@ -155,14 +159,18 @@ router.post("/resend-verification", async (req, res) => {
       data: { emailVerificationToken, emailVerificationExpires },
     });
     try {
-      await sendVerificationEmail(user.email, emailVerificationToken);
+      const { delivered, link } = await sendVerificationEmail(user.email, emailVerificationToken);
+      if (!delivered) verificationLink = link;
     } catch (err) {
       console.error("Doğrulama e-postası gönderilemedi:", err);
     }
   }
 
   // Kullanıcı numaralandırma saldırılarına (enumeration) karşı, hesap var/yok fark etmeksizin aynı cevap dönülür
-  return res.json({ message: "Eğer bu email kayıtlıysa, doğrulama bağlantısı gönderildi." });
+  return res.json({
+    message: "Eğer bu email kayıtlıysa, doğrulama bağlantısı gönderildi.",
+    verificationLink,
+  });
 });
 
 router.post("/forgot-password", async (req, res) => {
@@ -172,6 +180,7 @@ router.post("/forgot-password", async (req, res) => {
   }
 
   const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
+  let resetLink: string | undefined;
   if (user) {
     const passwordResetToken = generateToken();
     const passwordResetExpires = new Date(Date.now() + RESET_TTL_MS);
@@ -180,13 +189,14 @@ router.post("/forgot-password", async (req, res) => {
       data: { passwordResetToken, passwordResetExpires },
     });
     try {
-      await sendPasswordResetEmail(user.email, passwordResetToken);
+      const { delivered, link } = await sendPasswordResetEmail(user.email, passwordResetToken);
+      if (!delivered) resetLink = link;
     } catch (err) {
       console.error("Şifre sıfırlama e-postası gönderilemedi:", err);
     }
   }
 
-  return res.json({ message: "Eğer bu email kayıtlıysa, şifre sıfırlama bağlantısı gönderildi." });
+  return res.json({ message: "Eğer bu email kayıtlıysa, şifre sıfırlama bağlantısı gönderildi.", resetLink });
 });
 
 router.post("/reset-password", async (req, res) => {

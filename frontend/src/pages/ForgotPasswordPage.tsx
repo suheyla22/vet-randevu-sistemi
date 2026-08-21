@@ -7,12 +7,14 @@ export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [resetLink, setResetLink] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
     try {
-      await api.post("/auth/forgot-password", { email });
+      const { data } = await api.post("/auth/forgot-password", { email });
+      setResetLink(data.resetLink ?? null);
     } finally {
       setLoading(false);
       setSent(true);
@@ -39,6 +41,22 @@ export function ForgotPasswordPage() {
               <p className="text-sm text-gray-600 mb-6">
                 Eğer bu email kayıtlıysa, şifre sıfırlama bağlantısı gönderildi. Gelen kutunu kontrol et.
               </p>
+
+              {resetLink && (
+                <div className="mb-6 text-left bg-amber-50 border border-amber-200 rounded-lg p-3">
+                  <p className="text-xs text-amber-800 mb-2">
+                    Bu ortamda gerçek e-posta gönderimi kısıtlı olduğu için sıfırlama bağlantısını doğrudan burada
+                    gösteriyoruz:
+                  </p>
+                  <a
+                    href={resetLink}
+                    className="block text-xs font-medium text-emerald-700 bg-white border border-emerald-200 rounded px-3 py-2 break-all hover:bg-emerald-50 transition"
+                  >
+                    Şifremi sıfırla
+                  </a>
+                </div>
+              )}
+
               <Link to="/login" className="text-sm text-emerald-600 font-medium hover:underline">
                 Giriş sayfasına dön
               </Link>

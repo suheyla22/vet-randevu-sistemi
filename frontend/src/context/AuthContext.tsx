@@ -18,7 +18,7 @@ interface AuthContextValue {
     password: string;
     role: "pet_owner" | "vet_admin";
     licenseNumber?: string;
-  }) => Promise<{ message: string }>;
+  }) => Promise<{ message: string; verificationLink?: string }>;
   logout: () => void;
 }
 
@@ -52,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Kayıt artık hiçbir rol için otomatik giriş yapmıyor — önce email doğrulaması
     // (veteriner için ayrıca admin onayı) gerekiyor
     const { data } = await api.post("/auth/register", payload);
-    return { message: data.message as string };
+    return { message: data.message as string, verificationLink: data.verificationLink as string | undefined };
   }
 
   function logout() {

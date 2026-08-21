@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   BookOpen,
   LayoutDashboard,
+  BellRing,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
@@ -27,6 +28,7 @@ const ownerLinks: NavLink[] = [
   { to: "/vets", label: "Veteriner Seç", icon: Stethoscope },
   { to: "/vets/map", label: "Harita", icon: Map },
   { to: "/appointments", label: "Randevularım", icon: CalendarDays },
+  { to: "/care-reminders", label: "Bakım Hatırlatıcıları", icon: BellRing },
   { to: "/care-guide", label: "Bakım Rehberi", icon: BookOpen },
 ];
 

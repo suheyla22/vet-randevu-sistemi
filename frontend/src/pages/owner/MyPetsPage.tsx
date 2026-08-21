@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { PawPrint, Plus, Weight, Pencil, X, AlertCircle } from "lucide-react";
+import { PawPrint, Plus, Weight, Pencil, X, AlertCircle, Cake } from "lucide-react";
 import { api } from "../../api/client";
 import { SkeletonList } from "../../components/Skeleton";
+import { PET_GUIDES } from "../../data/petCareGuides";
+import { formatAge } from "../../utils/petAge";
 
 interface Pet {
   id: string;
@@ -18,7 +20,7 @@ export function MyPetsPage() {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", species: "", breed: "", weight: "" });
+  const [form, setForm] = useState({ name: "", species: "", breed: "", weight: "", birthDate: "" });
   const [error, setError] = useState<string | null>(null);
 
   async function loadPets() {
@@ -33,7 +35,7 @@ export function MyPetsPage() {
   }, []);
 
   function startAdd() {
-    setForm({ name: "", species: "", breed: "", weight: "" });
+    setForm({ name: "", species: "", breed: "", weight: "", birthDate: "" });
     setEditingId(null);
     setShowForm(true);
   }
@@ -44,6 +46,7 @@ export function MyPetsPage() {
       species: pet.species,
       breed: pet.breed ?? "",
       weight: pet.weight?.toString() ?? "",
+      birthDate: pet.birthDate ? pet.birthDate.slice(0, 10) : "",
     });
     setEditingId(pet.id);
     setShowForm(true);
@@ -57,6 +60,7 @@ export function MyPetsPage() {
       species: form.species,
       breed: form.breed || undefined,
       weight: form.weight ? Number(form.weight) : undefined,
+      birthDate: form.birthDate || undefined,
     };
     try {
       if (editingId) {
@@ -112,13 +116,22 @@ export function MyPetsPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-600 mb-1.5">Tür (Kedi, Köpek...)</label>
-              <input
+              <label className="block text-sm font-medium text-gray-600 mb-1.5">Tür</label>
+              <select
                 required
                 value={form.species}
                 onChange={(e) => setForm({ ...form, species: e.target.value })}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
-              />
+                className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 bg-white"
+              >
+                <option value="" disabled>
+                  Seç...
+                </option>
+                {PET_GUIDES.map((g) => (
+                  <option key={g.id} value={g.name}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-600 mb-1.5">Cins</label>
@@ -137,6 +150,17 @@ export function MyPetsPage() {
                 onChange={(e) => setForm({ ...form, weight: e.target.value })}
                 className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
               />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-600 mb-1.5">Doğum Tarihi</label>
+              <input
+                type="date"
+                value={form.birthDate}
+                max={new Date().toISOString().slice(0, 10)}
+                onChange={(e) => setForm({ ...form, birthDate: e.target.value })}
+                className="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              />
+              <p className="text-xs text-gray-400 mt-1">Bakım hatırlatıcıları için kullanılır</p>
             </div>
           </div>
           <div className="flex gap-2">
@@ -185,6 +209,11 @@ export function MyPetsPage() {
                     {pet.weight ? (
                       <span className="inline-flex items-center gap-0.5">
                         · <Weight className="w-3 h-3" /> {pet.weight} kg
+                      </span>
+                    ) : null}
+                    {pet.birthDate ? (
+                      <span className="inline-flex items-center gap-0.5">
+                        · <Cake className="w-3 h-3" /> {formatAge(pet.birthDate)}
                       </span>
                     ) : null}
                   </p>

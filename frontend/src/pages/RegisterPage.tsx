@@ -13,6 +13,7 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [pendingMessage, setPendingMessage] = useState<string | null>(null);
+  const [verificationLink, setVerificationLink] = useState<string | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -27,6 +28,7 @@ export function RegisterPage() {
         licenseNumber: role === "vet_admin" ? licenseNumber : undefined,
       });
       setPendingMessage(result.message);
+      setVerificationLink(result.verificationLink ?? null);
     } catch (err: any) {
       setError(err.response?.data?.error ?? "Kayıt başarısız");
     } finally {
@@ -43,6 +45,22 @@ export function RegisterPage() {
           </div>
           <h1 className="text-lg font-semibold text-gray-800 mb-2">Email Adresini Kontrol Et</h1>
           <p className="text-sm text-gray-500 mb-6">{pendingMessage}</p>
+
+          {verificationLink && (
+            <div className="mb-6 text-left bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <p className="text-xs text-amber-800 mb-2">
+                Bu ortamda gerçek e-posta gönderimi kısıtlı olduğu için doğrulama bağlantısını doğrudan burada
+                gösteriyoruz:
+              </p>
+              <a
+                href={verificationLink}
+                className="block text-xs font-medium text-emerald-700 bg-white border border-emerald-200 rounded px-3 py-2 break-all hover:bg-emerald-50 transition"
+              >
+                Hesabımı doğrula
+              </a>
+            </div>
+          )}
+
           <Link
             to="/login"
             className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-5 py-2.5 rounded-lg transition"

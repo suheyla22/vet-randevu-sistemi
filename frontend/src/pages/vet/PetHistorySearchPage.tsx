@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Search, PawPrint, Stethoscope, FileSearch } from "lucide-react";
+import { Search, PawPrint, Stethoscope, FileSearch, CheckCircle2, Circle } from "lucide-react";
 import { api } from "../../api/client";
+import { APPOINTMENT_TYPES } from "../../data/appointmentTypes";
 
 interface Pet {
   id: string;
@@ -19,11 +20,18 @@ interface MedicalRecord {
   vet: { fullName: string };
 }
 
+interface CareAppointment {
+  id: string;
+  type: string;
+  date: string;
+}
+
 export function PetHistorySearchPage() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Pet[]>([]);
   const [selectedPet, setSelectedPet] = useState<Pet | null>(null);
   const [records, setRecords] = useState<MedicalRecord[]>([]);
+  const [careHistory, setCareHistory] = useState<CareAppointment[]>([]);
 
   async function handleSearch(q: string) {
     setQuery(q);
@@ -40,8 +48,12 @@ export function PetHistorySearchPage() {
     setSelectedPet(pet);
     setResults([]);
     setQuery(pet.name);
-    const { data } = await api.get(`/pets/${pet.id}/medical-history`);
-    setRecords(data.records);
+    const [historyRes, careRes] = await Promise.all([
+      api.get(`/pets/${pet.id}/medical-history`),
+      api.get(`/pets/${pet.id}/care-history`),
+    ]);
+    setRecords(historyRes.data.records);
+    setCareHistory(careRes.data.appointments);
   }
 
   return (
@@ -82,6 +94,49 @@ export function PetHistorySearchPage() {
 
       {selectedPet && (
         <div>
+          <div className="bg-white rounded-2xl border border-emerald-100 shadow-sm p-6 mb-6">
+            <h2 className="flex items-center gap-2 font-medium text-gray-800 mb-1">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              {selectedPet.name} — Geçmiş Kontrol Listesi
+            </h2>
+            <p className="text-xs text-gray-400 mb-4">
+              Bu klinikte tamamlanmış randevulara göre — daha önce hangi bakım kategorileri uygulandı
+            </p>
+            <div className="grid sm:grid-cols-2 gap-2.5">
+              {APPOINTMENT_TYPES.map((t) => {
+                const matches = careHistory.filter((h) => h.type === t.value);
+                const done = matches.length > 0;
+                const lastDate = done
+                  ? matches.reduce((latest, h) => (h.date > latest ? h.date : latest), matches[0].date)
+                  : null;
+                return (
+                  <div
+                    key={t.value}
+                    className={`flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm ${
+                      done ? "border-emerald-100 bg-emerald-50/50" : "border-gray-100 bg-gray-50/40"
+                    }`}
+                  >
+                    {done ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    ) : (
+                      <Circle className="w-4 h-4 text-gray-300 shrink-0" />
+                    )}
+                    <t.icon className="w-3.5 h-3.5 text-gray-400 shrink-0" />
+                    <div className="min-w-0">
+                      <p className={done ? "text-gray-800" : "text-gray-400"}>{t.label}</p>
+                      {done && lastDate && (
+                        <p className="text-xs text-gray-400">
+                          Son: {new Date(lastDate).toLocaleDateString("tr-TR")}
+                          {matches.length > 1 ? ` · ${matches.length} kez` : ""}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           <h2 className="flex items-center gap-2 font-medium text-gray-800 mb-4">
             <FileSearch className="w-4 h-4 text-emerald-600" />
             {selectedPet.name} — Muayene Geçmişi

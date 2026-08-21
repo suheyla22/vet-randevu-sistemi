@@ -3,10 +3,8 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Mail, Lock, AlertCircle, PawPrint, ShieldCheck, CalendarCheck, Syringe } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../api/client";
-import { CatMascot } from "../components/CatMascot";
-import { DogMascot } from "../components/DogMascot";
-import { BirdMascot } from "../components/BirdMascot";
 import { FloatingPaws } from "../components/FloatingPaws";
+import { LottieCat } from "../components/LottieCat";
 
 const FEATURES = [
   { icon: CalendarCheck, text: "Saniyeler içinde randevu al, dolu saatleri anında gör" },
@@ -22,6 +20,7 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [needsVerification, setNeedsVerification] = useState(false);
   const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const [resendLink, setResendLink] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
@@ -45,8 +44,14 @@ export function LoginPage() {
 
   async function handleResend() {
     setResendMessage(null);
-    await api.post("/auth/resend-verification", { email });
-    setResendMessage("Doğrulama emaili tekrar gönderildi, gelen kutunu kontrol et.");
+    setResendLink(null);
+    const { data } = await api.post("/auth/resend-verification", { email });
+    if (data.verificationLink) {
+      setResendLink(data.verificationLink as string);
+      setResendMessage("Bu ortamda gerçek e-posta gönderimi kısıtlı, bağlantıyı aşağıdan kullanabilirsin:");
+    } else {
+      setResendMessage("Doğrulama emaili tekrar gönderildi, gelen kutunu kontrol et.");
+    }
   }
 
   if (user) {
@@ -114,10 +119,8 @@ export function LoginPage() {
             ))}
           </div>
 
-          <div className="relative h-32">
-            <CatMascot className="absolute bottom-0 left-8 w-28 h-28" />
-            <DogMascot className="absolute bottom-0 left-32 w-24 h-24" />
-            <BirdMascot className="absolute top-0 right-8 w-14 h-14" />
+          <div className="relative h-36 flex items-end">
+            <LottieCat className="w-36 h-36" />
           </div>
         </div>
       </div>
@@ -126,7 +129,7 @@ export function LoginPage() {
       <div className="flex-1 flex items-center justify-center bg-white px-4 py-10">
         <div className="w-full max-w-sm vetlogin-card">
           <div className="flex flex-col items-center mb-6 lg:hidden">
-            <CatMascot className="w-24 h-24 -mb-1" />
+            <LottieCat className="w-24 h-24 -mb-1" />
           </div>
           <div className="mb-6 text-center lg:text-left">
             <h1 className="text-2xl font-semibold text-gray-800">Tekrar Hoş Geldin</h1>
@@ -152,6 +155,14 @@ export function LoginPage() {
             {resendMessage && (
               <div className="mb-4 text-xs text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg p-2.5">
                 {resendMessage}
+                {resendLink && (
+                  <a
+                    href={resendLink}
+                    className="block mt-2 font-medium text-emerald-800 bg-white border border-emerald-200 rounded px-3 py-2 break-all hover:bg-emerald-50 transition"
+                  >
+                    Hesabımı doğrula
+                  </a>
+                )}
               </div>
             )}
 

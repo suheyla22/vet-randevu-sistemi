@@ -14,6 +14,7 @@ import { VetProfilePage } from "./pages/owner/VetProfilePage";
 import { BookAppointmentPage } from "./pages/owner/BookAppointmentPage";
 import { MyAppointmentsPage } from "./pages/owner/MyAppointmentsPage";
 import { CareGuidePage } from "./pages/owner/CareGuidePage";
+import { CareRemindersPage } from "./pages/owner/CareRemindersPage";
 import { DashboardPage as OwnerDashboardPage } from "./pages/owner/DashboardPage";
 import { CalendarPage } from "./pages/vet/CalendarPage";
 import { AvailabilitySettingsPage } from "./pages/vet/AvailabilitySettingsPage";
@@ -97,6 +98,14 @@ export default function App() {
               element={
                 <ProtectedRoute allowedRole="pet_owner">
                   <CareGuidePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/care-reminders"
+              element={
+                <ProtectedRoute allowedRole="pet_owner">
+                  <CareRemindersPage />
                 </ProtectedRoute>
               }
             />
