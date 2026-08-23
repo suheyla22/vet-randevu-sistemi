@@ -35,6 +35,7 @@ model User {
   isApproved   Boolean  @default(true) // vet_admin kayıtları admin onayına kadar false
   isAdmin      Boolean  @default(false) // klinik yöneticisi: bekleyen veterinerleri onaylayabilir
   createdAt    DateTime @default(now())
+  tokenVersion Int      @default(0) // şifre sıfırlanınca artırılır, eski refresh token'ları geçersiz kılar
 
   emailVerified             Boolean   @default(false)
   emailVerificationToken    String?   @unique

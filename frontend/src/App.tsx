@@ -7,6 +7,7 @@ import { RegisterPage } from "./pages/RegisterPage";
 import { VerifyEmailPage } from "./pages/VerifyEmailPage";
 import { ForgotPasswordPage } from "./pages/ForgotPasswordPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
+import { PrivacyPolicyPage } from "./pages/PrivacyPolicyPage";
 import { MyPetsPage } from "./pages/owner/MyPetsPage";
 import { SelectVetPage } from "./pages/owner/SelectVetPage";
 import { VetMapPage } from "./pages/owner/VetMapPage";
@@ -41,6 +42,7 @@ export default function App() {
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
 
           <Route element={<Layout />}>
             <Route path="/" element={<HomePage />} />

@@ -1,10 +1,18 @@
 import { z } from "zod";
 
+// En az 8 karakter, en az bir harf ve bir rakam — kaba kuvvet saldırılarına karşı
+// "123456" gibi zayıf şifreleri engellemek için
+const passwordSchema = z
+  .string()
+  .min(8, "Şifre en az 8 karakter olmalı")
+  .regex(/[a-zA-Z]/, "Şifre en az bir harf içermeli")
+  .regex(/[0-9]/, "Şifre en az bir rakam içermeli");
+
 export const registerSchema = z
   .object({
     fullName: z.string().min(2, "Ad soyad en az 2 karakter olmalı"),
     email: z.string().email("Geçerli bir email adresi girin"),
-    password: z.string().min(6, "Şifre en az 6 karakter olmalı"),
+    password: passwordSchema,
     phone: z.string().optional(),
     role: z.enum(["pet_owner", "vet_admin"]),
     licenseNumber: z.string().optional(),
@@ -33,5 +41,5 @@ export const forgotPasswordSchema = z.object({
 
 export const resetPasswordSchema = z.object({
   token: z.string().min(1, "Token gerekli"),
-  password: z.string().min(6, "Şifre en az 6 karakter olmalı"),
+  password: passwordSchema,
 });

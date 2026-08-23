@@ -6,6 +6,7 @@ const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET as string;
 export interface TokenPayload {
   userId: string;
   role: "pet_owner" | "vet_admin";
+  tokenVersion: number;
 }
 
 export function signAccessToken(payload: TokenPayload): string {

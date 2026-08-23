@@ -12,6 +12,7 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
 } from "../validators/auth.schema";
+import { loginLimiter, registerLimiter, emailActionLimiter } from "../middleware/rateLimit";
 
 const router = Router();
 
@@ -22,7 +23,7 @@ function generateToken() {
   return crypto.randomBytes(32).toString("hex");
 }
 
-router.post("/register", async (req, res) => {
+router.post("/register", registerLimiter, async (req, res) => {
   const parsed = registerSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0].message });
@@ -77,7 +78,7 @@ router.post("/register", async (req, res) => {
   });
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", loginLimiter, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0].message });
@@ -107,7 +108,7 @@ router.post("/login", async (req, res) => {
     });
   }
 
-  const payload = { userId: user.id, role: user.role };
+  const payload = { userId: user.id, role: user.role, tokenVersion: user.tokenVersion };
   const accessToken = signAccessToken(payload);
   const refreshToken = signRefreshToken(payload);
 
@@ -143,7 +144,7 @@ router.post("/verify-email", async (req, res) => {
   return res.json({ message: "Email adresin doğrulandı, artık giriş yapabilirsin." });
 });
 
-router.post("/resend-verification", async (req, res) => {
+router.post("/resend-verification", emailActionLimiter, async (req, res) => {
   const parsed = resendVerificationSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0].message });
@@ -173,7 +174,7 @@ router.post("/resend-verification", async (req, res) => {
   });
 });
 
-router.post("/forgot-password", async (req, res) => {
+router.post("/forgot-password", emailActionLimiter, async (req, res) => {
   const parsed = forgotPasswordSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: parsed.error.issues[0].message });
@@ -213,13 +214,20 @@ router.post("/reset-password", async (req, res) => {
   const passwordHash = await bcrypt.hash(parsed.data.password, 10);
   await prisma.user.update({
     where: { id: user.id },
-    data: { passwordHash, passwordResetToken: null, passwordResetExpires: null },
+    // tokenVersion artırılır: şifre değiştiğinde, çalınmış olabilecek eski
+    // refresh token'lar (ve tüm açık oturumlar) otomatik olarak geçersiz kalır
+    data: {
+      passwordHash,
+      passwordResetToken: null,
+      passwordResetExpires: null,
+      tokenVersion: { increment: 1 },
+    },
   });
 
   return res.json({ message: "Şifren güncellendi, yeni şifrenle giriş yapabilirsin." });
 });
 
-router.post("/refresh", (req, res) => {
+router.post("/refresh", async (req, res) => {
   const { refreshToken } = req.body;
   if (!refreshToken) {
     return res.status(400).json({ error: "refreshToken gerekli" });
@@ -227,7 +235,11 @@ router.post("/refresh", (req, res) => {
 
   try {
     const payload = verifyRefreshToken(refreshToken);
-    const accessToken = signAccessToken({ userId: payload.userId, role: payload.role });
+    const user = await prisma.user.findUnique({ where: { id: payload.userId } });
+    if (!user || user.tokenVersion !== payload.tokenVersion) {
+      return res.status(401).json({ error: "Geçersiz veya süresi dolmuş refresh token" });
+    }
+    const accessToken = signAccessToken({ userId: payload.userId, role: payload.role, tokenVersion: payload.tokenVersion });
     return res.json({ accessToken });
   } catch {
     return res.status(401).json({ error: "Geçersiz veya süresi dolmuş refresh token" });

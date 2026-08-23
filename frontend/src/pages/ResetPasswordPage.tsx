@@ -58,17 +58,18 @@ export function ResetPasswordPage() {
                 </div>
               )}
               <label className="block text-sm font-medium text-gray-600 mb-1.5">Yeni Şifre</label>
-              <div className="relative mb-6">
+              <div className="relative mb-1.5">
                 <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full border border-gray-200 rounded-lg pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
                 />
               </div>
+              <p className="text-xs text-gray-400 mb-6">En az 8 karakter, en az bir harf ve bir rakam içermeli</p>
               <button
                 type="submit"
                 disabled={loading}

@@ -10,6 +10,7 @@ export function RegisterPage() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<"pet_owner" | "vet_admin">("pet_owner");
   const [licenseNumber, setLicenseNumber] = useState("");
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [pendingMessage, setPendingMessage] = useState<string | null>(null);
@@ -120,12 +121,13 @@ export function RegisterPage() {
             <input
               type="password"
               required
-              minLength={6}
+              minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full border border-gray-200 rounded-lg pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent"
             />
           </div>
+          <p className="text-xs text-gray-400 -mt-3 mb-4">En az 8 karakter, en az bir harf ve bir rakam içermeli</p>
 
           <label className="block text-sm font-medium text-gray-600 mb-2">Hesap Türü</label>
           <div className="grid grid-cols-2 gap-3 mb-4">
@@ -173,9 +175,25 @@ export function RegisterPage() {
             </>
           )}
 
+          <label className="flex items-start gap-2 text-xs text-gray-500 mb-4 cursor-pointer">
+            <input
+              type="checkbox"
+              required
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+              className="mt-0.5 accent-emerald-600"
+            />
+            <span>
+              <Link to="/privacy" target="_blank" className="text-emerald-600 hover:underline">
+                Gizlilik Politikası ve Kullanım Şartları
+              </Link>
+              'nı okudum, verilerimin belirtilen amaçlarla işlenmesini kabul ediyorum.
+            </span>
+          </label>
+
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !consent}
             className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-medium py-2.5 rounded-lg transition shadow-sm shadow-emerald-200 mt-2"
           >
             {loading ? "Kaydediliyor..." : "Kayıt Ol"}
