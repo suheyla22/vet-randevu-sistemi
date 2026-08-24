@@ -8,6 +8,7 @@ import {
   BadgeCheck,
   Ban,
   UserX,
+  Info,
 } from "lucide-react";
 import { api } from "../../api/client";
 import { SkeletonList } from "../../components/Skeleton";
@@ -59,43 +60,70 @@ export function MyAppointmentsPage() {
     }
   }
 
+  // Randevu saatini backend'deki iptal kontrolüyle aynı şekilde (UTC saat) hesaplar,
+  // sadece tarihe değil gerçek saate göre gelecek/geçmiş ayrımı yapabilmek için
+  function getAppointmentDateTime(a: Appointment): Date {
+    const [hh, mm] = a.startTime.split(":").map(Number);
+    const dt = new Date(a.date);
+    dt.setUTCHours(hh, mm, 0, 0);
+    return dt;
+  }
+
   const now = new Date();
-  const upcoming = appointments.filter((a) => new Date(a.date) >= new Date(now.toDateString()));
-  const past = appointments.filter((a) => new Date(a.date) < new Date(now.toDateString()));
+  const upcoming = appointments.filter((a) => getAppointmentDateTime(a) >= now);
+  const past = appointments.filter((a) => getAppointmentDateTime(a) < now);
 
   function renderAppointment(a: Appointment) {
-    const canCancel = a.status === "pending" || a.status === "confirmed";
+    const appointmentTime = getAppointmentDateTime(a);
+    const isActiveStatus = a.status === "pending" || a.status === "confirmed";
+    const isPastDue = appointmentTime < now;
+    const hoursUntil = (appointmentTime.getTime() - now.getTime()) / (1000 * 60 * 60);
+    const tooLateToCancel = isActiveStatus && !isPastDue && hoursUntil < 2;
+    const canCancel = isActiveStatus && !isPastDue && !tooLateToCancel;
     const meta = STATUS_META[a.status];
     const StatusIcon = meta.icon;
     return (
-      <div
-        key={a.id}
-        className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm flex items-center justify-between"
-      >
-        <div>
-          <p className="font-medium text-gray-800">
-            {a.pet.name} — Dr. {a.vet.fullName}
-          </p>
-          <p className="text-sm text-gray-400 flex items-center gap-1.5 mt-0.5">
-            <CalendarDays className="w-3.5 h-3.5" />
-            {new Date(a.date).toLocaleDateString("tr-TR")}
-            <Clock className="w-3.5 h-3.5 ml-1" />
-            {a.startTime}–{a.endTime}
-            {` · ${APPOINTMENT_TYPE_LABELS[a.type] ?? a.type}`}
-            {a.reason ? ` · ${a.reason}` : ""}
-          </p>
+      <div key={a.id} className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="font-medium text-gray-800">
+              {a.pet.name} — Dr. {a.vet.fullName}
+            </p>
+            <p className="text-sm text-gray-400 flex items-center gap-1.5 mt-0.5">
+              <CalendarDays className="w-3.5 h-3.5" />
+              {new Date(a.date).toLocaleDateString("tr-TR")}
+              <Clock className="w-3.5 h-3.5 ml-1" />
+              {a.startTime}–{a.endTime}
+              {` · ${APPOINTMENT_TYPE_LABELS[a.type] ?? a.type}`}
+              {a.reason ? ` · ${a.reason}` : ""}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium ${meta.className}`}>
+              <StatusIcon className="w-3 h-3" />
+              {meta.label}
+            </span>
+            {canCancel && (
+              <button onClick={() => handleCancel(a.id)} className="text-sm text-red-600 hover:underline font-medium">
+                İptal Et
+              </button>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <span className={`inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-full font-medium ${meta.className}`}>
-            <StatusIcon className="w-3 h-3" />
-            {meta.label}
-          </span>
-          {canCancel && (
-            <button onClick={() => handleCancel(a.id)} className="text-sm text-red-600 hover:underline font-medium">
-              İptal Et
-            </button>
-          )}
-        </div>
+
+        {isActiveStatus && isPastDue && (
+          <p className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 mt-3">
+            <Info className="w-3.5 h-3.5 shrink-0" />
+            Randevu saati geçti ama veteriner henüz durumu güncellemedi. Randevunun gerçekleşip gerçekleşmediğini
+            öğrenmek için kliniği arayabilirsin.
+          </p>
+        )}
+        {tooLateToCancel && (
+          <p className="flex items-center gap-1.5 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 mt-3">
+            <Info className="w-3.5 h-3.5 shrink-0" />
+            Randevuya 2 saatten az kaldığı için artık iptal edilemez.
+          </p>
+        )}
       </div>
     );
   }
