@@ -113,9 +113,17 @@ export function BookAppointmentPage() {
 
   const timeSlots = matchingWindow ? generateSlots(matchingWindow.startTime, matchingWindow.endTime) : [];
 
+  const nowDateStr = new Date().toISOString().slice(0, 10);
+  const isToday = date === nowDateStr;
+  const nowMinutes = new Date().getUTCHours() * 60 + new Date().getUTCMinutes();
+
   function isSlotTaken(slotStart: string): boolean {
     const slotEnd = minutesToTime(timeToMinutes(slotStart) + SLOT_MINUTES);
     return bookedSlots.some((b) => b.startTime < slotEnd && b.endTime > slotStart);
+  }
+
+  function isSlotPast(slotStart: string): boolean {
+    return isToday && timeToMinutes(slotStart) <= nowMinutes;
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -191,6 +199,7 @@ export function BookAppointmentPage() {
               <input
                 type="date"
                 required
+                min={nowDateStr}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 className="w-full bg-white text-gray-800 rounded-xl pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-white/70"
@@ -240,19 +249,24 @@ export function BookAppointmentPage() {
             <div className="grid grid-cols-4 gap-2 mb-2">
               {timeSlots.map((slot) => {
                 const taken = isSlotTaken(slot);
+                const past = isSlotPast(slot);
+                const disabled = taken || past;
                 const selected = startTime === slot;
                 return (
                   <button
                     key={slot}
                     type="button"
-                    disabled={taken}
+                    disabled={disabled}
+                    title={past ? "Bu saat geçti" : taken ? "Bu saat dolu" : undefined}
                     onClick={() => setStartTime(slot)}
                     className={`text-sm py-2 rounded-lg border font-medium transition ${
                       taken
                         ? "bg-red-50 border-red-100 text-red-400 cursor-not-allowed line-through"
-                        : selected
-                          ? "bg-emerald-600 border-emerald-600 text-white shadow-sm shadow-emerald-200"
-                          : "bg-white border-gray-200 text-gray-700 hover:border-emerald-400"
+                        : past
+                          ? "bg-gray-50 border-gray-100 text-gray-300 cursor-not-allowed line-through"
+                          : selected
+                            ? "bg-emerald-600 border-emerald-600 text-white shadow-sm shadow-emerald-200"
+                            : "bg-white border-gray-200 text-gray-700 hover:border-emerald-400"
                     }`}
                   >
                     {slot}

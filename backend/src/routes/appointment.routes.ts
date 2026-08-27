@@ -44,6 +44,13 @@ router.post("/", requireRole("pet_owner"), async (req, res) => {
   const { petId, vetId, date, startTime, durationMinutes, type, reason } = parsed.data;
   const endTime = addMinutes(startTime, durationMinutes);
 
+  const [startHour, startMinute] = startTime.split(":").map(Number);
+  const appointmentDateTime = new Date(date);
+  appointmentDateTime.setUTCHours(startHour, startMinute, 0, 0);
+  if (appointmentDateTime.getTime() < Date.now()) {
+    return res.status(400).json({ error: "Geçmiş bir tarih/saat için randevu oluşturulamaz" });
+  }
+
   const pet = await prisma.pet.findUnique({ where: { id: petId } });
   if (!pet) {
     return res.status(404).json({ error: "Hayvan bulunamadı" });
